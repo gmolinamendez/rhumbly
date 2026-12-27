@@ -27,6 +27,8 @@ pub(super) struct Readiness {
     /// When the server first asked for a progress token. Phpactor starts to index later.
     announced: Option<Instant>,
     tokens: ProgressTokens,
+    /// The server always indexes the workspace after the handshake, but can announce it late.
+    pub(super) indexes_workspace: bool,
     no_project: bool,
     files: FileListing,
     /// Set for servers that load a project per opened file instead of once.
@@ -131,7 +133,10 @@ impl LiveLspClient {
         while !self.readiness.complete() {
             let wait_until = if let Some(listed) = self.readiness.files.wait_until(now, deadline) {
                 listed
-            } else if self.readiness.rust_analyzer || self.readiness.began {
+            } else if self.readiness.rust_analyzer
+                || self.readiness.indexes_workspace
+                || self.readiness.began
+            {
                 deadline
             } else if let Some(announced) = self.readiness.announced {
                 deadline.min(announced + ANNOUNCED)

@@ -153,7 +153,8 @@ pub(super) fn content_modified_is_retried_until_the_deadline() {
         &root,
     )
     .expect("content_modified_always spawn");
-    client.set_request_timeout(Duration::from_millis(700));
+    // The answer takes 1.2 s, so a second one can no longer arrive in time.
+    client.set_request_timeout(Duration::from_secs(2));
     client.sync_document(&lib_rel, &lib_src).expect("sync");
     let started = Instant::now();
     let error = client

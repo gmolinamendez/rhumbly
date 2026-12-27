@@ -7,6 +7,7 @@ mod edit_ops;
 mod file_listing;
 mod ide_ops;
 mod initialize;
+mod intelephense;
 mod phpactor;
 mod project_evidence;
 mod project_loads;
@@ -41,6 +42,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use tempfile::TempDir;
 
 const SHUTDOWN_EXIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const MAX_SHUTDOWN_EXIT_WAIT: Duration = Duration::from_millis(500);
@@ -76,6 +78,8 @@ pub struct LiveLspClient {
     edit_capabilities: edit_ops::EditCapabilities,
     /// The server is csharp-ls, whose load state needs a check.
     probes_project_load: bool,
+    /// Private cache folder of the server, removed after the server has stopped.
+    _server_cache: Option<TempDir>,
 }
 
 /// Whether the resolved or the approved executable has a matching lowercase file stem.
@@ -101,11 +105,11 @@ impl LiveLspClient {
         let mut cmd = build_command(trust, &canonical_root)?;
         let mut workspace_config =
             rhumbly_workspace::load_lsp_config(&canonical_root, &config.language_id)?;
+        let intelephense = launches(&cmd, trust, |name| name == "intelephense");
         // Phpactor can hide behind any launcher name, so only the known safe server is exempt
         // for PHP and for unknown extensions, which include PHP files such as `.inc`.
         // It can also be selected by name for a file in another language.
-        if (matches!(config.language_id.as_str(), "php" | "plaintext")
-            && !launches(&cmd, trust, |name| name == "intelephense"))
+        if (matches!(config.language_id.as_str(), "php" | "plaintext") && !intelephense)
             || launches(&cmd, trust, |name| name.starts_with("php"))
         {
             workspace_config.init_options = Some(phpactor::startup_options());
@@ -117,6 +121,9 @@ impl LiveLspClient {
             .initialization_options
             .or(workspace_config.init_options);
         tsserver::apply_fallback(&mut config, &canonical_root, Path::new(cmd.get_program()));
+        let server_cache = intelephense
+            .then(|| intelephense::use_private_cache(&mut config.initialization_options))
+            .transpose()?;
         let workspace_settings_hash = initialize::settings_hash(&workspace_config.settings)?;
         let rust_analyzer = launches(&cmd, trust, |name| name == "rust-analyzer");
         let typescript = launches(&cmd, trust, |name| name == "typescript-language-server");
@@ -171,7 +178,9 @@ impl LiveLspClient {
             published: BTreeMap::new(),
             supports_workspace_diagnostics: None,
             edit_capabilities: edit_ops::EditCapabilities::default(),
+            _server_cache: server_cache,
         };
+        client.readiness.indexes_workspace = intelephense;
         client.readiness.rust_analyzer = rust_analyzer;
         client.readiness.projects = typescript.then(Default::default);
         client.initialize()?;

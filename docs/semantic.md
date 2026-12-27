@@ -263,6 +263,15 @@ Rhumbly keeps such a finding and its severity and adds a `note`, shown in compac
 output as `[likely false: Laravel forwards auth() calls to the guard]`. Unknown
 method names get no note.
 
+Intelephense rewrites its workspace cache in place, so two servers of one
+workspace can read it half-written and report existing types as undefined.
+Rhumbly gives each Intelephense process a private temporary cache, removes it
+with the server, and ignores a configured `storagePath`. It also waits for the
+index and drops the findings from before it. This applies when the executable is
+named `intelephense`; a launcher with another name keeps the shared cache. Every new server therefore indexes
+the workspace again. Raise `--timeout` if a large project reports that the
+server is still loading.
+
 ### PHP servers
 
 Neither free PHP server covers every operation, so choose one per request.

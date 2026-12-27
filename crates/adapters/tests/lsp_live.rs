@@ -7,6 +7,8 @@ mod ide_ops;
 mod m3;
 #[path = "lsp_live/mock.rs"]
 mod mock;
+#[path = "lsp_live/php_indexing.rs"]
+mod php_indexing;
 #[path = "lsp_live/preview.rs"]
 mod preview;
 #[path = "lsp_live/protocol.rs"]
@@ -79,6 +81,8 @@ fn main() -> ExitCode {
         m3::run(case);
     }
     server_health::run("");
+    php_indexing::waits_for_the_report_after_indexing();
+    php_indexing::servers_never_share_a_cache();
 
     e2e_navigation_certainty_encoding_and_containment();
     e2e_timeout_kills_stalled_server();

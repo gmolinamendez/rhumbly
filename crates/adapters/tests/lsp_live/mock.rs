@@ -1,7 +1,10 @@
 use super::*;
 
 pub(super) fn run_mock_lsp(mode: &str) {
-    if super::m3::run_server(mode) || super::server_health::run_server(mode) {
+    if super::m3::run_server(mode)
+        || super::server_health::run_server(mode)
+        || super::php_indexing::run_server(mode)
+    {
         return;
     }
     let stdin = io::stdin();
@@ -157,6 +160,9 @@ pub(super) fn run_mock_lsp(mode: &str) {
                 if mode == "content_modified_always"
                     || (mode == "content_modified_once" && !content_modified_sent)
                 {
+                    if mode == "content_modified_always" {
+                        thread::sleep(Duration::from_millis(1200));
+                    }
                     content_modified_sent = true;
                     if let Some(req_id) = id {
                         let resp = json!({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32801, "message": "content modified"}});

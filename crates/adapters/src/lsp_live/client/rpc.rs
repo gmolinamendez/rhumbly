@@ -18,6 +18,9 @@ use std::{
 const CONTENT_MODIFIED: i64 = -32801;
 const CONTENT_MODIFIED_BACKOFF: Duration = Duration::from_millis(100);
 const MAX_CONTENT_MODIFIED_RETRIES: u32 = 8;
+/// Least time that a re-issued request must have for its answer. A request that runs into the
+/// deadline stops the server and hides the real error.
+const MIN_ANSWER_TIME: Duration = Duration::from_millis(200);
 
 const MAX_PROGRESS_NOTIFICATIONS: usize = 16_384;
 const MAX_PUBLISHED_DOCS: usize = 256;
@@ -64,7 +67,8 @@ impl LiveLspClient {
     }
 
     /// Sends a request and re-issues a read request on `ContentModified`, at most
-    /// [`MAX_CONTENT_MODIFIED_RETRIES`] times and never past the deadline. Lifecycle
+    /// [`MAX_CONTENT_MODIFIED_RETRIES`] times and only while an answer that takes as long as
+    /// the last one still arrives before the deadline. Lifecycle
     /// requests (`initialize`, `shutdown`) are sent exactly once.
     pub(super) fn send_request_until(
         &mut self,
@@ -79,14 +83,16 @@ impl LiveLspClient {
         }
         let mut retries = 0;
         loop {
+            let sent = Instant::now();
             match self.send_request_once(method, params.clone(), deadline) {
                 Err(LspLiveError::RpcError {
                     code: CONTENT_MODIFIED,
                     ..
                 }) if replayable
                     && retries < MAX_CONTENT_MODIFIED_RETRIES
-                    && remaining_until(deadline)
-                        .is_some_and(|left| left > CONTENT_MODIFIED_BACKOFF) =>
+                    && remaining_until(deadline).is_some_and(|left| {
+                        left > CONTENT_MODIFIED_BACKOFF + sent.elapsed().max(MIN_ANSWER_TIME)
+                    }) =>
                 {
                     retries += 1;
                     std::thread::sleep(CONTENT_MODIFIED_BACKOFF);
@@ -206,6 +212,7 @@ impl LiveLspClient {
                 | "experimental/serverStatus"),
             ) = method
             {
+                self.drop_reports_before_index(method, &msg["params"]);
                 self.readiness.observe(method, &msg["params"])?;
                 return self.bump_chatter(&mut counters.chatter).map(|()| None);
             }
@@ -439,6 +446,7 @@ mod tests {
             workspace_settings: None,
             workspace_settings_hash: blake3::hash(b"null"),
             edit_capabilities: Default::default(),
+            _server_cache: None,
             config,
             canonical_root: root.canonicalize().expect("canonicalize"),
             child: None,
