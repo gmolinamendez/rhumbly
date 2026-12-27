@@ -1,6 +1,10 @@
 #![forbid(unsafe_code)]
 #![allow(clippy::expect_used)]
 
+#[path = "live_semantic_mock/changed_cases.rs"]
+mod changed_cases;
+#[path = "live_semantic_mock/likely_false_cases.rs"]
+mod likely_false_cases;
 mod live_semantic_mock;
 #[path = "live_semantic_mock/preview_cases.rs"]
 mod preview_cases;
@@ -329,12 +333,21 @@ fn main() {
             preview_cases::unused_import_fallback();
             return;
         }
+        Some("likely_false") => {
+            likely_false_cases::run();
+            return;
+        }
+        Some("changed_diagnostics") => {
+            changed_cases::run();
+            return;
+        }
         Some("m3_unsupported") => {
             unsupported_method_is_successful_in_cli_and_mcp();
             return;
         }
         Some("edit_previews_and_settings_reload") => {
             preview_cases::run();
+            likely_false_cases::run();
             println!("LSP edit preview and settings reload tests passed");
             return;
         }
@@ -350,6 +363,8 @@ fn main() {
     }
     preview_cases::unused_import_fallback();
     preview_cases::run();
+    likely_false_cases::run();
+    changed_cases::run();
     mcp_reuses_trusted_lsp_and_shuts_it_down_on_eof();
     let repo = tempdir().expect("create workspace");
     fs::write(repo.path().join("lib.rs"), "😀needle\r\n").expect("write fixture");

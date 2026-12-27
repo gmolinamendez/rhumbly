@@ -27,9 +27,12 @@ fn sweep(format: OutputFormat) -> Sweep<'static> {
         format,
         remaining_file_bytes: usize::MAX,
         revision: None,
+        scope: None,
         files,
         coverage: BTreeMap::from([("rust", Coverage::default())]),
         truncated: false,
+        hide_likely_false: false,
+        likely_false: 0,
     }
 }
 

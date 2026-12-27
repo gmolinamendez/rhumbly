@@ -5,6 +5,9 @@ use crate::typescript_server::SOURCE;
 use serde_json::{Value, json};
 use std::fs;
 
+/// A silent server edits one use, so this file keeps none.
+const ONE_USE: &str = "export function parsePage() {}\n";
+
 pub fn loaded_project_without_other_uses_has_no_gaps() {
     let repo = repository(&[("tsconfig.json", "{}"), ("a.ts", SOURCE)]);
     let report = rename(repo.path(), "a.ts", "loads");
@@ -31,7 +34,11 @@ pub fn unloaded_project_reports_the_files_left_out() {
     assert_eq!(completeness["status"], "unconfirmed", "{report}");
     assert_eq!(
         completeness["reasons"],
-        json!(["project_load_unconfirmed", "name_in_other_files"])
+        json!([
+            "project_load_unconfirmed",
+            "name_in_other_files",
+            "name_in_edited_files"
+        ])
     );
     assert_eq!(completeness["other_files"], 2);
     assert_eq!(completeness["examples"], json!(["b.ts", "c/d.js"]));
@@ -52,7 +59,10 @@ pub fn unloaded_project_without_other_uses_is_unconfirmed() {
     assert_eq!(edits(&report), 1);
     let completeness = &report["completeness"];
     assert_eq!(completeness["status"], "unconfirmed", "{report}");
-    assert_eq!(completeness["reasons"], json!(["project_load_unconfirmed"]));
+    assert_eq!(
+        completeness["reasons"],
+        json!(["project_load_unconfirmed", "name_in_edited_files"])
+    );
     assert_eq!(completeness["other_files"], 0);
 }
 
@@ -106,7 +116,7 @@ pub fn only_whole_names_in_editable_files_count() {
 }
 
 pub fn other_languages_check_files_but_not_loading() {
-    let repo = repository(&[("a.rs", SOURCE), ("b.rs", "fn other() {}\n")]);
+    let repo = repository(&[("a.rs", ONE_USE), ("b.rs", "fn other() {}\n")]);
     let report = rename(repo.path(), "a.rs", "silent");
     assert_eq!(
         report["completeness"]["status"], "no_gaps_found",
@@ -150,7 +160,7 @@ pub fn a_cut_preview_is_unconfirmed() {
     assert_eq!(report["preview"]["truncated"], true);
     assert_eq!(
         report["completeness"]["reasons"],
-        json!(["preview_truncated"]),
+        json!(["name_in_edited_files", "preview_truncated"]),
         "{report}"
     );
 }
@@ -165,7 +175,7 @@ pub fn php_names_match_in_any_case() {
 }
 
 pub fn a_dropped_file_operation_is_unconfirmed() {
-    let repo = repository(&[("a.rs", SOURCE)]);
+    let repo = repository(&[("a.rs", ONE_USE)]);
     let report = rename(repo.path(), "a.rs", "moves_file");
     assert_eq!(edits(&report), 1);
     assert_eq!(
@@ -176,7 +186,7 @@ pub fn a_dropped_file_operation_is_unconfirmed() {
 }
 
 pub fn unreadable_text_is_not_checked() {
-    let repo = repository(&[("a.rs", SOURCE), ("b.rs", "p\0a\0r\0s\0e\0")]);
+    let repo = repository(&[("a.rs", ONE_USE), ("b.rs", "p\0a\0r\0s\0e\0")]);
     let report = rename(repo.path(), "a.rs", "silent");
     assert_eq!(
         report["completeness"]["reasons"],
@@ -189,7 +199,7 @@ pub fn unreadable_text_is_not_checked() {
 pub fn a_file_in_an_ignored_folder_is_not_checked() {
     let repo = repository(&[
         (".gitignore", "ignored/\n"),
-        ("ignored/a.rs", SOURCE),
+        ("ignored/a.rs", ONE_USE),
         ("ignored/b.rs", "parsePage();\n"),
     ]);
     let report = rename(repo.path(), "ignored/a.rs", "silent");

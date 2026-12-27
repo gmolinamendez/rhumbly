@@ -12,6 +12,7 @@ mod args;
 mod completeness;
 mod daemon_route;
 mod diagnostics_command;
+mod likely_false;
 mod live_target;
 pub(crate) mod outcome;
 mod preview;

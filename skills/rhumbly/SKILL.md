@@ -65,6 +65,11 @@ foreground IPC service; when started with `--trust-lsp`, CLI and MCP
 sessions and fall back to one-shot execution when stopped. Use its printed
 socket and token file paths with `rhumbly daemon status` or `rhumbly daemon stop`.
 
+After editing source files, and with the same approval to run language servers,
+run `rhumbly diagnostics --changed --severity error --trust-lsp`. It checks only
+files that differ from HEAD. Unchecked files, unavailable servers and
+`truncated` mean the result is not clean.
+
 ## Verify and fall back
 
 - Read the exact file directly when its path and relevant location are already known. Use targeted file reads to confirm the source before editing or making a consequential claim.
@@ -83,10 +88,12 @@ candidate targets. Treat rename and code-action results as proposed edits. Rhumb
 never writes source files or executes commands from a preview. Check each file
 hash and byte range before relying on a preview. When a rename reports
 `completeness.status: unconfirmed` or "may be incomplete", search the old name
-before you apply it. Review `new_name_taken` conflicts and the resulting lines
-in compact output. PHP rename can fall back to installed Phpactor unless you
+before you apply it. Check each line in `possible_uses` ("not edited, same
+name"): it is a spelling match, not a proven use. Review `new_name_taken`
+conflicts and the resulting lines in compact output. PHP rename can fall back to installed Phpactor unless you
 select a server explicitly. Treat C# `project_not_loaded` and
-`project_load_unconfirmed` diagnostics as inconclusive.
+`project_load_unconfirmed` diagnostics as inconclusive. Compact `diagnostics`
+leaves out findings noted as likely false and counts them; `--all` shows them.
 
 Semantic indexing runs installed tools that can execute project and build code
 with your permissions. Use the trust flags only for workspaces, configuration,

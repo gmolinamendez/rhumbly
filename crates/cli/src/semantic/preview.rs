@@ -256,12 +256,20 @@ impl SemanticArgs {
 }
 
 fn remove_display_excerpts(result: &mut Value) {
-    if let Some(edits) = result
-        .pointer_mut("/preview/edits")
-        .and_then(Value::as_array_mut)
-    {
-        for edit in edits.iter_mut().filter_map(Value::as_object_mut) {
-            edit.remove("resulting_line");
+    for (list, excerpt) in [
+        ("/preview/edits", "resulting_line"),
+        ("/completeness/possible_uses", "text"),
+    ] {
+        if let Some(entries) = result.pointer_mut(list).and_then(Value::as_array_mut) {
+            for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+                entry.remove(excerpt);
+            }
         }
+    }
+    if let Some(completeness) = result
+        .get_mut("completeness")
+        .and_then(Value::as_object_mut)
+    {
+        completeness.remove("edited_lines");
     }
 }

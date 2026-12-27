@@ -14,6 +14,7 @@ rhumbly semantic call-hierarchy --symbol Handler.run --direction incoming --trus
 rhumbly semantic type-hierarchy --symbol Handler --direction supertypes --trust-lsp
 rhumbly semantic workspace-symbols --language rust --query Handler --trust-lsp
 rhumbly diagnostics --workspace --language rust --trust-lsp
+rhumbly diagnostics --changed --severity error --trust-lsp
 ```
 
 Point operations are `definition`, `references`, `implementation`,
@@ -54,6 +55,20 @@ newline. The default is 65,536 bytes. Truncation drops whole file groups, and a
 budget too small for report metadata returns an error. The sweep opens up to
 64 files per language and checks its 30-second admission window between files.
 Startup, individual exchanges, and shutdown use the configured LSP timeout.
+When eligible files stay unchecked, `coverage.<language>.unchecked` names up to
+20 of them and compact output prints `not checked (N): ...`. A small budget can
+shorten these lists after all file groups were dropped.
+
+`diagnostics --changed --trust-lsp` runs the same sweep over the files that
+differ from HEAD: staged, unstaged and untracked. A renamed file counts under
+its new path and deleted files are left out. Only files that the workspace walk
+admits (ignore and secret rules) and with a supported language count. In a
+repository without commits every file is changed. Outside a Git repository the
+command fails. The report has `scope: "changed"`, compact output starts with
+`N changed files`, and with none it prints `no changed files to check`, exits 0
+and starts no server. A Git status cut at its limit of 10,000 paths marks the
+report `truncated`. The admission window is 120 seconds. `--changed` conflicts
+with `--path` and `--workspace` and is not available through MCP.
 One-shot semantic operations, diagnostics and edit previews default to a 30-second
 LSP timeout; override with `--timeout <seconds>`. A `loading` result suggests
 raising that timeout or using the MCP/daemon warm pool.
@@ -91,10 +106,10 @@ positions. Organize imports and format operate on the whole file. Code actions u
 an exclusive UTF-8 byte end. Rename names must be 1–256 bytes with no control
 characters. Rhumbly calls `prepareRename` when the server supports it and
 reports a null result, or an edit without any change, as a rejected rename.
-It also rejects a rename that would change an installed dependency
-(`node_modules`, `site-packages`, or a `vendor` folder managed by Composer or
-Go) and names the first such file in `dependency_file`: the name belongs to
-that library, so changing only the project's own uses would break it.
+It also rejects a rename that would change an installed dependency inside the
+repository (`node_modules`, `site-packages`, or a `vendor` folder managed by
+Composer or Go) and names the first such file in `dependency_file`: the name
+belongs to that library, so changing only the project's own uses would break it.
 A null C# rename or preparation first uses the same project check as
 document diagnostics. A loaded project can still reject the position.
 
@@ -109,7 +124,8 @@ incomplete.
 | `new_name_taken` | A container of a renamed declaration already declares the new name. `conflict` names the existing declaration, its file and line. For C# and TypeScript, check whether an overload makes the rename valid. |
 | `project_load_unconfirmed` | The TypeScript server did not report that it loaded the file's project. Without a `tsconfig.json` or `jsconfig.json` it never does. A daemon started by an older Rhumbly does not say (restart it), and neither does another TypeScript server. |
 | `name_in_other_files` | `other_files` files without any edit contain the old name as a whole identifier. `examples` lists up to five. |
-| `files_not_checked` | `unchecked_files` files or folders could not be searched: unreadable, larger than 8 MiB, too deep, UTF-16 or binary, or left when the 10-second read limit passed. A renamed file with a secret-like name, in an ignored folder or in a language that Rhumbly does not index also counts as one. |
+| `name_in_edited_files` | A file with edits also has the old name outside them. `possible_uses` lists those lines. |
+| `files_not_checked` | `unchecked_files` files or folders could not be searched: unreadable, larger than 8 MiB, too deep, UTF-16 or binary, changed since its edits, or left when the 10-second read limit passed. A renamed file with a secret-like name, in an ignored folder or in a language that Rhumbly does not index also counts as one. |
 | `name_unknown` | The position is not on an identifier, so no name could be searched. |
 | `preview_truncated`, `changes_left_out` | Rhumbly left out part of the server's answer: a bound, a rejected edit or a file operation. |
 
@@ -117,9 +133,19 @@ The search reads current files in the workspace scope, without an index, in the
 languages of the same server plus `.vue`, `.svelte`, `.astro`, `.cshtml` and
 `.razor` templates. It compares spelling only, so an unrelated identifier with
 the same name also gives `unconfirmed`. Otherwise the status is `no_gaps_found`,
-which is not proof of a complete rename. A file with at least one edit is not
-searched again, so an untyped use beside typed ones goes unnoticed. The search
-also leaves out ignored files, HTML, PHP under other extensions such as `.inc`,
+which is not proof of a complete rename. In a file with edits, occurrences that
+an edit touches are skipped.
+
+`possible_uses` lists up to 100 occurrences that no edit touches, ordered by
+path and position, and `possible_uses_total` counts all of them in the searched
+files. Each entry has `path`, a one-based `line`, the UTF-8 `byte_range`,
+`file_hash`, the extractor `rhumbly.rename.names/1` and the certainty
+`candidate`: check each one before you edit it. Compact output shows the source
+line, cut to 160 characters; JSON and JSONL leave it out. When a PHP function or
+method is renamed, `$name` is a variable and is not listed. Strings and comments
+are listed.
+
+The search also leaves out ignored files, HTML, PHP under other extensions such as `.inc`,
 documents, other languages and names built at run time. It skips files and
 folders whose names look like secrets, such as `secrets.*` or `*.keystore.*`,
 even when they are source code, and does not count them. The rename itself
@@ -263,9 +289,16 @@ sets strict checking in its own `.rhumbly/config.toml`. C# live operations requi
 Laravel's `auth()` helper is declared to return `Factory|Guard`, so Intelephense
 reports `auth()->user()` and other guard methods as undefined (P1013). Laravel
 forwards these calls to the default guard. When the vendored framework is present,
-Rhumbly keeps such a finding and its severity and adds a `note`, shown in compact
-output as `[likely false: Laravel forwards auth() calls to the guard]`. Unknown
-method names get no note.
+Rhumbly keeps such a finding and its severity and adds a `note`,
+`likely false: Laravel forwards auth() calls to the guard`. Unknown method names
+get no note.
+
+Compact `diagnostics` output, for one file or a sweep, leaves out findings whose
+note starts with `likely false` and ends with
+`N likely false findings left out (--all shows them)`. They do not count towards
+`--limit`. `--all` prints them with their note. JSON and JSONL, and therefore MCP,
+always keep them and add `likely_false`, the number of such findings in the
+report, when it is not zero.
 
 Intelephense rewrites its workspace cache in place, so two servers of one
 workspace can read it half-written and report existing types as undefined.

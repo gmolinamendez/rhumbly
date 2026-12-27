@@ -1,4 +1,4 @@
-use super::{DiagnosticsArgs, Report, daemon_route, outcome, render_value};
+use super::{DiagnosticsArgs, MAX_RESULTS, Report, daemon_route, likely_false, outcome};
 use crate::{Output, mcp::Session};
 use anyhow::Context;
 use rhumbly_core::Language;
@@ -13,23 +13,27 @@ impl DiagnosticsArgs {
         output: &mut Output<impl Write>,
         mcp: Option<&Session>,
     ) -> anyhow::Result<()> {
-        if mcp.is_none()
-            && self.workspace
-            && (self.budget.is_some() || (self.live.path.is_none() && self.live.language.is_none()))
-        {
+        let workspace_sweep = self.workspace
+            && (self.budget.is_some()
+                || (self.live.path.is_none() && self.live.language.is_none()));
+        if mcp.is_none() && (self.changed || workspace_sweep) {
             return super::workspace_diagnostics::run(self, repo, output);
         }
         let (workspace, config, source) =
             self.live.prepare(repo, self.workspace, !self.workspace)?;
         let path = self.live.path.as_ref();
         let language = self.live.report_language();
-        let result = match self.try_warm(&workspace, mcp)? {
+        let format = output.format();
+        let hide = self.hides_likely_false(format);
+        // Left-out findings must not use up the limit, so fetch all of them first.
+        let fetch_limit = if hide { MAX_RESULTS } else { self.live.limit };
+        let mut result = match self.try_warm(&workspace, mcp, fetch_limit)? {
             Some(result) => result,
             None => {
                 outcome::describe(self.query_cold(&workspace, config, source.as_deref()), None)?
             }
         };
-        let format = output.format();
+        likely_false::finish_report(&mut result, self.live.limit, hide);
         outcome::emit(
             output,
             "rhumbly.diagnostics.v1",
@@ -40,7 +44,7 @@ impl DiagnosticsArgs {
                 operation: None,
                 result,
             },
-            |value| render_value::diagnostics_value(value, format),
+            |value| likely_false::render(value, format, hide),
         )
     }
 
@@ -67,10 +71,6 @@ impl DiagnosticsArgs {
                 .diagnostics
                 .retain(|item| item.severity == severity.into());
         }
-        if result.diagnostics.len() > self.live.limit {
-            result.truncated = true;
-            result.diagnostics.truncate(self.live.limit);
-        }
         Ok(rhumbly_daemon::annotate_lsp_result(
             serde_json::to_value(result)?,
             no_project,
@@ -81,6 +81,7 @@ impl DiagnosticsArgs {
         &self,
         workspace: &Workspace,
         mcp: Option<&Session>,
+        limit: usize,
     ) -> anyhow::Result<Option<serde_json::Value>> {
         let params = DiagnosticsParams {
             path: self.live.path.as_ref().map(|p| p.as_str().to_owned()),
@@ -93,7 +94,7 @@ impl DiagnosticsArgs {
             severity: self.severity.map(Into::into),
             server: self.live.server.clone(),
             server_args: self.live.server_args.clone(),
-            limit: Some(self.live.limit),
+            limit: Some(limit),
             timeout_ms: Some(self.live.timeout.saturating_mul(1000)),
         };
         daemon_route::route_lsp(

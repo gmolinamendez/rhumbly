@@ -61,6 +61,7 @@ pub(super) fn edits(result: &Value, queried: &str) -> anyhow::Result<String> {
     if result["truncated"] == true {
         write!(text, "\ntruncated")?;
     }
+    text.push_str(&completeness::possible_uses(&result["completeness"]));
     Ok(text.trim_end().to_owned())
 }
 

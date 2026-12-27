@@ -8,6 +8,7 @@ use std::{
     io::{self, BufReader, BufWriter, Write},
 };
 
+mod laravel;
 mod preview;
 mod trust;
 
@@ -137,6 +138,9 @@ fn diagnostics() -> Value {
 fn result(mode: &str, method: &str, params: &Value, root_uri: Option<&str>) -> Value {
     if mode.starts_with("trust_") {
         return trust::result(mode, method, params);
+    }
+    if mode.starts_with("laravel_") {
+        return laravel::result(mode, method, params);
     }
     if mode.starts_with("preview")
         && let Some(response) = preview::result(mode, method, params)

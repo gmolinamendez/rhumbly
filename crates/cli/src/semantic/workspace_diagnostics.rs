@@ -1,16 +1,19 @@
 //! Bounded, file-scoped diagnostic sweep for both push and pull servers.
 
-use super::{DiagnosticsArgs, render_value, verify_source_unchanged};
+mod changed;
+mod coverage;
+
+use super::{DiagnosticsArgs, likely_false, verify_source_unchanged};
 use crate::{Output, output::OutputFormat, symbol::LanguageArg};
 use anyhow::{Context, ensure};
-use rhumbly_adapters::lsp_live::{
-    LspDiagnosticsResult, LspLiveError, LspReason, read_workspace_file,
-};
+use changed::{ChangedPaths, ChangedScope};
+use coverage::Coverage;
+use rhumbly_adapters::lsp_live::{LspDiagnosticsResult, LspLiveError, read_workspace_file};
 use rhumbly_core::{Language, RelativePath, Revision};
 use rhumbly_workspace::{WalkLimits, Workspace};
 use serde::Serialize;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io::Write,
     path::Path,
     time::{Duration, Instant},
@@ -19,6 +22,8 @@ use std::{
 const DEFAULT_BUDGET: usize = 65_536;
 const MAX_FILES_PER_LANGUAGE: usize = 64;
 const SWEEP_TIME: Duration = Duration::from_secs(30);
+/// Agents wait for a complete answer about their own changes.
+const CHANGED_SWEEP_TIME: Duration = Duration::from_secs(120);
 const LANGUAGES: [LanguageArg; 7] = [
     LanguageArg::CSharp,
     LanguageArg::Go,
@@ -36,19 +41,15 @@ struct Sweep<'a> {
     #[serde(skip)]
     remaining_file_bytes: usize,
     revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scope: Option<ChangedScope>,
     files: BTreeMap<RelativePath, LspDiagnosticsResult>,
     coverage: BTreeMap<&'static str, Coverage>,
     truncated: bool,
-}
-
-#[derive(Default, Serialize)]
-struct Coverage {
-    eligible: usize,
-    checked: usize,
-    unavailable: usize,
-    reason: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    message: Option<String>,
+    #[serde(skip)]
+    hide_likely_false: bool,
+    #[serde(skip_serializing_if = "likely_false::none")]
+    likely_false: usize,
 }
 
 pub(super) fn run(
@@ -63,16 +64,33 @@ pub(super) fn run(
     );
     let budget = args.budget.unwrap_or(DEFAULT_BUDGET);
     let workspace = rhumbly_workspace::discover(repo)?;
-    let walked = rhumbly_workspace::walk(&workspace, &WalkLimits::default())?;
+    let changed = args
+        .changed
+        .then(|| ChangedPaths::read(&workspace))
+        .transpose()?;
+    let mut walked = rhumbly_workspace::walk(&workspace, &WalkLimits::default())?;
+    let scope = changed
+        .as_ref()
+        .map(|changed| changed.restrict(&mut walked.files, selected));
     let mut report = Sweep {
         format: output.format(),
         remaining_file_bytes: budget,
         revision: workspace.revision.as_ref(),
+        scope,
         files: BTreeMap::new(),
         coverage: BTreeMap::new(),
-        truncated: walked.skipped.unreadable > 0 || walked.skipped.too_deep > 0,
+        truncated: changed.as_ref().is_some_and(|changed| changed.truncated)
+            || walked.skipped.unreadable > 0
+            || walked.skipped.too_deep > 0,
+        hide_likely_false: args.hides_likely_false(output.format()),
+        likely_false: 0,
     };
-    let deadline = Instant::now() + SWEEP_TIME;
+    let window = if args.changed {
+        CHANGED_SWEEP_TIME
+    } else {
+        SWEEP_TIME
+    };
+    let deadline = Instant::now() + window;
     let mut remaining = args.live.limit;
     for language in LANGUAGES {
         let kind = Language::from(language);
@@ -89,14 +107,17 @@ pub(super) fn run(
             continue;
         }
         args.live.language = Some(language);
-        let coverage = sweep_language(
+        let mut checked = BTreeSet::new();
+        let mut coverage = sweep_language(
             &args,
             &workspace,
             &files,
+            &mut checked,
             &mut report,
             &mut remaining,
             deadline,
         )?;
+        coverage.name_unchecked(&files, &checked);
         report.truncated |= coverage.checked + coverage.unavailable < coverage.eligible;
         report.coverage.insert(kind.as_str(), coverage);
     }
@@ -113,10 +134,11 @@ pub(super) fn run(
     Ok(())
 }
 
-fn sweep_language(
+fn sweep_language<'a>(
     args: &DiagnosticsArgs,
     workspace: &Workspace,
-    files: &[&RelativePath],
+    files: &[&'a RelativePath],
+    checked: &mut BTreeSet<&'a RelativePath>,
     report: &mut Sweep<'_>,
     remaining: &mut usize,
     deadline: Instant,
@@ -133,12 +155,12 @@ fn sweep_language(
     let mut client = match args.live.connect(workspace, config, true, None) {
         Ok(client) => client,
         Err(error) => {
-            record_failure(&mut coverage, &error);
+            coverage.record_failure(&error);
             coverage.unavailable = files.len();
             return Ok(coverage);
         }
     };
-    for path in files.iter().take(MAX_FILES_PER_LANGUAGE) {
+    for &path in files.iter().take(MAX_FILES_PER_LANGUAGE) {
         if Instant::now() >= deadline || *remaining == 0 {
             break;
         }
@@ -152,36 +174,19 @@ fn sweep_language(
         match result {
             Ok(result) => {
                 coverage.checked += 1;
+                checked.insert(path);
                 add_file(args, report, remaining, path, result)?;
             }
             Err(error) => {
                 coverage.unavailable += 1;
-                record_failure(&mut coverage, &error);
+                coverage.record_failure(&error);
             }
         }
     }
     if let Err(error) = client.shutdown() {
-        record_failure(&mut coverage, &error.into());
+        coverage.record_failure(&error.into());
     }
     Ok(coverage)
-}
-
-fn record_failure(coverage: &mut Coverage, error: &anyhow::Error) {
-    if coverage.reason == Some("project_not_loaded") {
-        return;
-    }
-    let live_error = error.downcast_ref::<LspLiveError>();
-    coverage.reason = Some(reason(live_error.and_then(LspLiveError::reason)));
-    coverage.message = live_error
-        .filter(|error| {
-            matches!(
-                error,
-                LspLiveError::ServerMissingRuntime
-                    | LspLiveError::ServerCacheUnwritable
-                    | LspLiveError::ProjectNotLoaded
-            )
-        })
-        .map(ToString::to_string);
 }
 
 fn add_file(
@@ -196,15 +201,16 @@ fn add_file(
             .diagnostics
             .retain(|item| item.severity == severity.into());
     }
-    if result.diagnostics.len() > *remaining {
-        result.diagnostics.truncate(*remaining);
-        result.truncated = true;
-    }
-    *remaining -= result.diagnostics.len();
+    let found = result.diagnostics.len();
+    let hide = report.hide_likely_false;
+    *remaining -= likely_false::limit(&mut result.diagnostics, *remaining, hide);
+    result.truncated |= result.diagnostics.len() < found;
     report.truncated |= result.truncated;
     if !result.diagnostics.is_empty() || result.rejected_diagnostics > 0 {
         let entry_bytes = match report.format {
-            OutputFormat::Compact => render_file(&result)?.len() + 1,
+            OutputFormat::Compact => {
+                likely_false::sweep_file(&result, hide)?.map_or(0, |text| text.len() + 1)
+            }
             OutputFormat::Json | OutputFormat::Jsonl => {
                 serde_json::to_vec(path)?.len() + serde_json::to_vec(&result)?.len() + 1
             }
@@ -219,21 +225,6 @@ fn add_file(
     Ok(())
 }
 
-fn reason(reason: Option<LspReason>) -> &'static str {
-    match reason {
-        Some(LspReason::Loading) => "loading",
-        Some(LspReason::ServerMissingComponent) => "server_missing_component",
-        Some(LspReason::ServerMissingRuntime) => "server_missing_runtime",
-        Some(LspReason::ServerCacheUnwritable) => "server_cache_unwritable",
-        Some(LspReason::ProjectNotLoaded) => "project_not_loaded",
-        Some(LspReason::ProjectLoadUnconfirmed) => "project_load_unconfirmed",
-        Some(LspReason::NoProject) => "no_project",
-        Some(LspReason::ServerCrashed) => "server_crashed",
-        Some(LspReason::UnsupportedMethod) => "unsupported_method",
-        None => "diagnostics_failed",
-    }
-}
-
 fn emit(
     output: &mut Output<impl Write>,
     mut report: Sweep<'_>,
@@ -241,6 +232,11 @@ fn emit(
 ) -> anyhow::Result<()> {
     loop {
         let format = output.format();
+        report.likely_false = report
+            .files
+            .values()
+            .map(|result| likely_false::count(&result.diagnostics))
+            .sum();
         let mut encoded = Output::new(Vec::new(), format);
         let compact = if matches!(format, crate::output::OutputFormat::Compact) {
             render_compact(&report)?
@@ -256,43 +252,38 @@ fn emit(
         if bytes.len() <= budget {
             return output.write_encoded(&bytes);
         }
-        report
-            .files
-            .pop_last()
-            .context("workspace diagnostics report metadata exceeds --budget")?;
+        if report.files.pop_last().is_none() {
+            // Names of unchecked files go next; their counts stay.
+            report
+                .coverage
+                .values_mut()
+                .rev()
+                .find_map(|coverage| coverage.unchecked.pop())
+                .context("workspace diagnostics report metadata exceeds --budget")?;
+        }
         report.truncated = true;
     }
 }
 
 fn render_compact(report: &Sweep<'_>) -> anyhow::Result<String> {
     use std::fmt::Write as _;
-    let mut text = "workspace diagnostics".to_owned();
-    if report.truncated {
-        text.push_str(" (truncated)");
-    }
+    let mut text = match &report.scope {
+        Some(scope) => scope.header(report.truncated),
+        None if report.truncated => "workspace diagnostics (truncated)".to_owned(),
+        None => "workspace diagnostics".to_owned(),
+    };
     for (language, coverage) in &report.coverage {
-        write!(
-            text,
-            "\n{language}: {}/{} checked",
-            coverage.checked, coverage.eligible
-        )?;
-        if let Some(reason) = coverage.reason {
-            write!(text, " ({reason}")?;
-            if let Some(message) = &coverage.message {
-                write!(text, ": {message}")?;
-            }
-            text.push(')');
-        }
+        coverage.write_compact(&mut text, language)?;
     }
     for result in report.files.values() {
-        let rendered = render_file(result)?;
-        write!(text, "\n{rendered}")?;
+        if let Some(rendered) = likely_false::sweep_file(result, report.hide_likely_false)? {
+            write!(text, "\n{rendered}")?;
+        }
+    }
+    if report.hide_likely_false && report.likely_false > 0 {
+        write!(text, "\n{}", likely_false::footer(report.likely_false))?;
     }
     Ok(text)
-}
-
-fn render_file(result: &LspDiagnosticsResult) -> anyhow::Result<String> {
-    render_value::diagnostics_value(&serde_json::to_value(result)?, OutputFormat::Compact)
 }
 
 #[cfg(test)]

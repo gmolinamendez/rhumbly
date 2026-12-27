@@ -4,6 +4,8 @@
 
 #[path = "live_rename/completeness.rs"]
 mod completeness;
+#[path = "live_rename/possible_uses.rs"]
+mod possible_uses;
 #[path = "../../adapters/tests/lsp_live/typescript_server.rs"]
 mod typescript_server;
 
@@ -17,6 +19,22 @@ use typescript_server::SOURCE;
 const OFFSET: &str = "16";
 
 const CASES: &[(&str, fn())] = &[
+    (
+        "a_file_without_edits_lists_each_use",
+        possible_uses::a_file_without_edits_lists_each_use,
+    ),
+    (
+        "an_unedited_use_in_an_edited_file_is_listed",
+        possible_uses::an_unedited_use_in_an_edited_file_is_listed,
+    ),
+    (
+        "a_php_variable_is_not_a_use_of_a_method",
+        possible_uses::a_php_variable_is_not_a_use_of_a_method,
+    ),
+    (
+        "a_long_list_is_cut_and_counted",
+        possible_uses::a_long_list_is_cut_and_counted,
+    ),
     (
         "a_file_in_an_ignored_folder_is_not_checked",
         completeness::a_file_in_an_ignored_folder_is_not_checked,
