@@ -1,0 +1,55 @@
+# Reviewed macOS arm64 fixture statuses, including the M2 SCIP rows.
+# Failed, missing and skipped cells are recorded explicitly.
+[status]
+"rhumbly.verified_definition" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"rhumbly.verified_refs" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"rhumbly.verified_callers" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"rhumbly.verified_callees" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"rhumbly.live_definition" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"rhumbly.live_references" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.index_repository" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.index_status" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.list_projects" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.delete_project" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.search_graph" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.search_code" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.query_graph" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.trace_path" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.get_code_snippet" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.get_file_outline" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.get_architecture" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.get_graph_schema" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.detect_changes" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.compare_graphs" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.check_index_coverage" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"graph.ingest_traces" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_symbol_info" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.search_symbol" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.search_text" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.search_regex" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.search_file" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.search_structural" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.analyze_calls" = { rust = "pass", csharp = "pass", php = "unsupported", typescript = "pass", javascript = "fail", python = "pass", go = "pass" }
+"ide.get_file_problems" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_inspections" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.lint_files" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.apply_quick_fix" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.optimize_imports" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.reformat_file" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "unsupported", go = "pass" }
+"ide.rename_refactoring" = { rust = "pass", csharp = "pass", php = "unsupported", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.read_file" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.list_directory_tree" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_project_modules" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_project_dependencies" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_run_configurations" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.get_repositories" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.git_status" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.generate_psi_tree" = { rust = "pass", csharp = "pass", php = "pass", typescript = "pass", javascript = "pass", python = "pass", go = "pass" }
+"ide.laravel_get_routes" = { php = "pass" }
+"ide.laravel_get_eloquent_model" = { php = "pass" }
+"ide.laravel_get_blade_component" = { php = "pass" }
+"ide.laravel_get_view_meta" = { php = "pass" }
+
+[status."rhumbly.dead_code"]
+rust = "pass"
+go = "pass"

@@ -1,0 +1,31 @@
+[package]
+name = "rhumbly-search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-adapters = { version = "0.1.0", path = "../adapters" }
+rhumbly-core = { version = "0.1.0", path = "../core" }
+rhumbly-graph = { version = "0.1.0", path = "../graph" }
+rhumbly-index = { version = "0.1.0", path = "../index" }
+rhumbly-store = { version = "0.1.0", path = "../store" }
+rhumbly-workspace = { version = "0.1.0", path = "../workspace" }
+blake3 = "=1.8.9"
+grep-matcher = "=0.1.10"
+grep-regex = "=0.1.15"
+grep-searcher = "=0.1.18"
+regex = "=1.13.2"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+thiserror = "=2.0.21"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "=1.12.0"
+rusqlite = "=0.44.0"
+tempfile = "=3.27.0"

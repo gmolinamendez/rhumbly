@@ -1,0 +1,17 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "src/lib.rs"
+manifest = "Cargo.toml"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 16
+ast_query = "(function_item name: (identifier) @name)"
+call_line = 21
+call_column = 18
+dispatch_symbol = "run"
+dispatch_caller = "parity_entry"
+dispatch_line = 22
+dispatch_implementation = "LocalWorker"
+dispatch_base = "Worker"
+unused_import = 'use std::fmt::Debug;'
+diagnostic_file = "src/diagnostic.rs"
+diagnostic_line = 2

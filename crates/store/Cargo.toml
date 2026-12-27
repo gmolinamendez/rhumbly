@@ -1,0 +1,20 @@
+[package]
+name = "rhumbly-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-core = { version = "0.1.0", path = "../core" }
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+thiserror = "=2.0.21"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+rhumbly-adapters = { version = "0.1.0", path = "../adapters" }

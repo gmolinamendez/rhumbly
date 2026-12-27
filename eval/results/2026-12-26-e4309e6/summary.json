@@ -1,0 +1,133 @@
+{
+ "repositories": 72,
+ "index_failures": [],
+ "fully_indexed": 68,
+ "not_fully_indexed": [
+  {
+   "id": "aspnetcore",
+   "source_lines": 2244800,
+   "first_index_ms": 34452.4,
+   "files_without_facts": 2391
+  },
+  {
+   "id": "symfony",
+   "source_lines": 2081643,
+   "first_index_ms": 30104.1,
+   "files_without_facts": 1291
+  },
+  {
+   "id": "vscode",
+   "source_lines": 6004286,
+   "first_index_ms": 20668.8,
+   "files_without_facts": 9989
+  },
+  {
+   "id": "kubernetes",
+   "source_lines": 5729081,
+   "first_index_ms": 40261.2,
+   "files_without_facts": 12365
+  }
+ ],
+ "queries": 2880,
+ "query_failures": 0,
+ "queries_at_deadline": 4,
+ "over_1m_lines": {
+  "nx": {
+   "first_index_ms": 12747.9,
+   "search_ms_median": 765.05
+  },
+  "webpack": {
+   "first_index_ms": 29546.2,
+   "search_ms_median": 115.3
+  }
+ },
+ "bands": {
+  "Under 10K lines": {
+   "repositories": 7,
+   "first_index_ms": {
+    "median": 27.4,
+    "slowest": 107.1
+   },
+   "unchanged_index_ms_median": 9.8,
+   "queries_ms": {
+    "symbol": {
+     "median": 5.9,
+     "p95": 7.4
+    },
+    "callers": {
+     "median": 7.2,
+     "p95": 8.9
+    },
+    "refs": {
+     "median": 6.6,
+     "p95": 9.3
+    },
+    "search": {
+     "median": 6.1,
+     "p95": 17.3
+    }
+   }
+  },
+  "10K to 100K": {
+   "repositories": 31,
+   "first_index_ms": {
+    "median": 353.8,
+    "slowest": 1002.5
+   },
+   "unchanged_index_ms_median": 26.4,
+   "queries_ms": {
+    "symbol": {
+     "median": 6.7,
+     "p95": 13.6
+    },
+    "callers": {
+     "median": 8.2,
+     "p95": 20.4
+    },
+    "refs": {
+     "median": 7.6,
+     "p95": 29.4
+    },
+    "search": {
+     "median": 13.7,
+     "p95": 51.5
+    }
+   }
+  },
+  "100K to 1M": {
+   "repositories": 28,
+   "first_index_ms": {
+    "median": 2616.5,
+    "slowest": 10249.5
+   },
+   "unchanged_index_ms_median": 213.89999999999998,
+   "queries_ms": {
+    "symbol": {
+     "median": 9.7,
+     "p95": 20.3
+    },
+    "callers": {
+     "median": 11.45,
+     "p95": 29.8
+    },
+    "refs": {
+     "median": 12.850000000000001,
+     "p95": 292.7
+    },
+    "search": {
+     "median": 89.05000000000001,
+     "p95": 462.7
+    }
+   }
+  }
+ },
+ "lines_per_second": {
+  "TypeScript": 111505,
+  "JavaScript": 107594,
+  "Rust": 106211,
+  "Python": 100068,
+  "PHP": 83611,
+  "Go": 68236,
+  "C#": 42095
+ }
+}

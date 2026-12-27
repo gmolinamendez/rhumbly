@@ -1,0 +1,17 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "parity.go"
+manifest = "go.mod"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 15
+ast_query = "(function_declaration name: (identifier) @name)"
+call_line = 20
+call_column = 12
+dispatch_symbol = "Run"
+dispatch_caller = "parity_entry"
+dispatch_line = 21
+dispatch_implementation = "LocalWorker"
+dispatch_base = "Worker"
+unused_import = 'import "strings"'
+diagnostic_file = "diagnostic.go"
+diagnostic_line = 4

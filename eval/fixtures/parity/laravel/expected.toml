@@ -1,0 +1,151 @@
+# Hand-authored from the declarations in this fixture. The complete fact sets
+# also assert absence of the commented include and dynamic PHP view call.
+[[facts]]
+path = "Account.php"
+category = "eloquent_model"
+name = 'App\Models\Account'
+target = "accounts"
+certainty = "explicit"
+source = '''
+class Account extends Base {
+    protected $table = 'accounts';
+    protected $fillable = ['email'];
+    protected function casts(): array { return ['post' => Entry::class]; }
+    public function posts() { return $this->hasMany(Entry::class); }
+    #[QueryScope]
+    protected function active($query) {}
+}'''
+
+[[facts]]
+path = "Account.php"
+category = "eloquent_model"
+name = 'App\Models\Legacy'
+certainty = "inferred"
+source = 'class Legacy extends InternalModel {}'
+
+[[facts]]
+path = "Account.php"
+category = "eloquent_attribute"
+name = 'App\Models\Account.email'
+target = "fillable"
+certainty = "explicit"
+source = "'email'"
+
+[[facts]]
+path = "Account.php"
+category = "eloquent_cast"
+name = 'App\Models\Account.post'
+target = 'Domain\Post'
+certainty = "explicit"
+source = "'post' => Entry::class"
+
+[[facts]]
+path = "Account.php"
+category = "eloquent_relation"
+name = 'App\Models\Account.posts'
+target = 'hasMany:Domain\Post'
+certainty = "explicit"
+source = '$this->hasMany(Entry::class)'
+
+[[facts]]
+path = "Account.php"
+category = "eloquent_scope"
+name = 'App\Models\Account.active'
+certainty = "explicit"
+source = '''
+#[QueryScope]
+    protected function active($query) {}'''
+
+[[facts]]
+path = "Input.php"
+category = "blade_component"
+name = "x-forms.input"
+target = 'App\View\Components\Forms\Input'
+certainty = "inferred"
+source = '''
+class Input extends Base {
+    public function render() { return view('components.forms.input', compact('label')); }
+}'''
+
+[[facts]]
+path = "Input.php"
+category = "view_reference"
+name = "components.forms.input"
+target = "view"
+certainty = "explicit"
+source = "view('components.forms.input', compact('label'))"
+
+[[facts]]
+path = "Input.php"
+category = "view_parameter"
+name = "components.forms.input.label"
+certainty = "explicit"
+source = "'label'"
+
+[[facts]]
+path = "Render.php"
+category = "view_reference"
+name = "components.forms.input"
+target = "route_view"
+certainty = "explicit"
+source = "Router::view('/form', 'components.forms.input')"
+
+[[facts]]
+path = "Render.php"
+category = "view_reference"
+name = "components.forms.input"
+target = "view"
+certainty = "explicit"
+source = "Views::make('components.forms.input', ['value' => $value])"
+
+[[facts]]
+path = "Render.php"
+category = "view_parameter"
+name = "components.forms.input.value"
+certainty = "explicit"
+source = "'value'"
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "blade_component"
+name = "x-forms.input"
+certainty = "inferred"
+whole_file = true
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "view"
+name = "components.forms.input"
+certainty = "inferred"
+whole_file = true
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "view_reference"
+name = "layouts.app"
+target = "extends"
+certainty = "explicit"
+source = "@extends('layouts.app')"
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "view_reference"
+name = "forms.hint"
+target = "include"
+certainty = "explicit"
+source = "@includeIf('forms.hint')"
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "view_reference"
+name = "x-forms.label"
+target = "component"
+certainty = "explicit"
+source = "<x-forms.label"
+
+[[facts]]
+path = "resources/views/components/forms/input.blade.php"
+category = "view_parameter"
+name = "components.forms.input.id"
+certainty = "explicit"
+source = "'id'"

@@ -1,0 +1,20 @@
+---
+description: Rhumbly project rules for agents working in this repo
+alwaysApply: true
+---
+
+# Rhumbly — how to act
+
+These add to the global how-to-act rule. `AGENTS.md` and `CLAUDE.md` are the full project rules. `PRODUCT.md` is the product spec. Where a shortcut conflicts with them, they win.
+
+- Read the relevant `PRODUCT.md` requirement (`FR-xx`) and any `docs/specs/` slice before changing behavior. Do not silently change a requirement.
+- Explore structure with the `rhumbly` CLI first, then read the source.
+- Native Rust only. The toolchain is `rust-toolchain.toml`. Do not develop or benchmark in Docker on macOS.
+- One retrieval core. CLI and MCP stay thin transports. `rhumbly index` must keep working without a daemon.
+- Every returned fact keeps revision, file hash, byte range, extractor, and certainty. Do not promote inferred or candidate facts to verified.
+- Publish index generations atomically. Queries report `fresh`, `partial`, `stale`, or `unavailable`.
+- Evaluation numbers are a dev signal until the `rhumbly-eval` skill says they are publishable. Never tune on the holdout. Do not put private repo names or measured numbers in public docs.
+- Do not fork another code-intelligence tool.
+- Pin new crate versions. Check advisories and `cargo deny` before adding one.
+- Multi-file feature work goes on its own branch. Do not commit, push, or open a PR unless asked.
+- Project skills live in `.agents/skills/` and are linked from `.claude/skills/`. Use `rhumbly-eval` before any benchmark or reported number.

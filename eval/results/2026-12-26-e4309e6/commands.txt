@@ -1,0 +1,2 @@
+python3 eval/performance/measure.py ~/.cache/atlas-eval/repos eval/results/2026-12-26-e4309e6
+python3 eval/performance/charts.py eval/results/2026-12-26-e4309e6 docs/assets

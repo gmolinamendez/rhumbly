@@ -1,0 +1,28 @@
+[package]
+name = "rhumbly-index"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-adapters = { version = "0.1.0", path = "../adapters" }
+rhumbly-core = { version = "0.1.0", path = "../core" }
+rhumbly-store = { version = "0.1.0", path = "../store" }
+rhumbly-workspace = { version = "0.1.0", path = "../workspace" }
+blake3 = "=1.8.9"
+notify = "=9.0.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+thiserror = "=2.0.21"
+tempfile = "=3.27.0"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "=1.1.6", features = ["fs", "process"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "=1.12.0"

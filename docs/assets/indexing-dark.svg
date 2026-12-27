@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 446" role="img" aria-label="First index time by repository size">
+<rect width="840" height="446" rx="8" fill="#191919"/>
+<text x="28.0" y="38.0" fill="#efefef" font-size="18" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">First index time by repository size</text>
+<text x="28.0" y="60.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">68 open source repositories, one dot each. Both axes are logarithmic.</text>
+<line x1="84.0" y1="371.1" x2="800.0" y2="371.1" stroke="#303030" stroke-width="1"/>
+<text x="74.0" y="375.1" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">10 ms</text>
+<line x1="84.0" y1="301.3" x2="800.0" y2="301.3" stroke="#303030" stroke-width="1"/>
+<text x="74.0" y="305.3" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">100 ms</text>
+<line x1="84.0" y1="231.5" x2="800.0" y2="231.5" stroke="#303030" stroke-width="1"/>
+<text x="74.0" y="235.5" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">1 s</text>
+<line x1="84.0" y1="161.8" x2="800.0" y2="161.8" stroke="#303030" stroke-width="1"/>
+<text x="74.0" y="165.8" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">10 s</text>
+<line x1="84.0" y1="92.0" x2="800.0" y2="92.0" stroke="#303030" stroke-width="1"/>
+<text x="74.0" y="96.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">100 s</text>
+<text x="203.3" y="414.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">1K</text>
+<text x="373.8" y="414.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">10K</text>
+<text x="544.3" y="414.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">100K</text>
+<text x="714.8" y="414.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">1M</text>
+<line x1="84.0" y1="392.0" x2="800.0" y2="392.0" stroke="#474747" stroke-width="1"/>
+<text x="442.0" y="435.0" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Lines of source code</text>
+<circle cx="168.5" cy="355.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="232.7" cy="354.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="127.5" cy="371.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="549.2" cy="203.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="447.4" cy="253.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="519.1" cy="240.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="461.9" cy="271.4" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="437.9" cy="282.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="399.9" cy="303.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="548.6" cy="211.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="592.1" cy="215.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="543.0" cy="231.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="432.3" cy="279.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="263.0" cy="340.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="434.6" cy="282.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="416.3" cy="289.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="456.9" cy="266.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="568.0" cy="219.4" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="398.6" cy="281.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="444.3" cy="244.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="412.1" cy="266.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="450.1" cy="243.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="330.3" cy="299.2" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="579.0" cy="194.2" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="594.4" cy="181.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="549.7" cy="216.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="452.7" cy="233.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="577.8" cy="191.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="675.9" cy="172.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="319.1" cy="313.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="575.0" cy="204.4" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="712.1" cy="172.7" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="462.0" cy="258.7" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="412.9" cy="272.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="589.3" cy="207.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="619.6" cy="197.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="634.3" cy="213.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="493.1" cy="258.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="544.2" cy="233.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="594.7" cy="220.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="532.1" cy="236.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="564.5" cy="225.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="482.5" cy="237.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="622.1" cy="203.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="627.4" cy="201.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="586.0" cy="227.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="740.8" cy="154.4" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="503.9" cy="249.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="532.2" cy="240.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="382.5" cy="295.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="487.6" cy="263.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="671.7" cy="203.4" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="727.6" cy="128.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="418.9" cy="288.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="672.3" cy="178.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="399.3" cy="289.3" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="435.4" cy="276.6" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="616.5" cy="200.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="387.5" cy="301.7" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="557.8" cy="237.5" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="494.8" cy="240.2" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="615.5" cy="183.1" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="454.7" cy="259.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="353.0" cy="306.7" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="661.8" cy="161.0" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="671.2" cy="162.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="625.9" cy="189.8" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="606.4" cy="196.9" r="5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="168.5" y="343.5" fill="#efefef" font-size="12" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif">itoa, 17 ms</text>
+<text x="750.8" y="168.4" fill="#efefef" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">nx, 13 s</text>
+<text x="717.6" y="119.9" fill="#efefef" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">webpack, 30 s</text>
+<text x="684.3" y="192.3" fill="#efefef" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">django, 5.8 s</text>
+</svg>

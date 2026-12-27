@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 310" role="img" aria-label="Lines indexed per second, by main language">
+<rect width="840" height="310" rx="8" fill="#191919"/>
+<text x="28.0" y="38.0" fill="#efefef" font-size="18" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Lines indexed per second, by main language</text>
+<text x="28.0" y="60.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Median of the first index. The number of repositories is in brackets.</text>
+<text x="178.0" y="101.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">TypeScript (7)</text>
+<path d="M190.0,86.0h556.0a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-556.0z" fill="#338ced"/>
+<text x="758.0" y="101.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">112K</text>
+<text x="178.0" y="131.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">JavaScript (9)</text>
+<path d="M190.0,116.0h536.4a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-536.4z" fill="#338ced"/>
+<text x="738.4" y="131.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">108K</text>
+<text x="178.0" y="161.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Rust (10)</text>
+<path d="M190.0,146.0h529.4a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-529.4z" fill="#338ced"/>
+<text x="731.4" y="161.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">106K</text>
+<text x="178.0" y="191.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Python (10)</text>
+<path d="M190.0,176.0h498.6a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-498.6z" fill="#338ced"/>
+<text x="700.6" y="191.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">100K</text>
+<text x="178.0" y="221.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">PHP (12)</text>
+<path d="M190.0,206.0h415.9a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-415.9z" fill="#338ced"/>
+<text x="617.9" y="221.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">84K</text>
+<text x="178.0" y="251.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Go (11)</text>
+<path d="M190.0,236.0h338.7a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-338.7z" fill="#338ced"/>
+<text x="540.7" y="251.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">68K</text>
+<text x="178.0" y="281.0" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif">C# (9)</text>
+<path d="M190.0,266.0h207.4a4.0,4.0 0 0 1 4.0,4.0v12.0a4.0,4.0 0 0 1 -4.0,4.0h-207.4z" fill="#338ced"/>
+<text x="409.4" y="281.0" fill="#efefef" font-size="13" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, Segoe UI, sans-serif">42K</text>
+<line x1="190.0" y1="82.0" x2="190.0" y2="290.0" stroke="#474747" stroke-width="1"/>
+</svg>

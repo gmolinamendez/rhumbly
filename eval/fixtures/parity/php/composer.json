@@ -1,0 +1,14 @@
+{
+  "name": "rhumbly/parity-php",
+  "autoload": {
+    "files": [
+      "src/parity.php"
+    ]
+  },
+  "scripts": {
+    "test": "php -l src/parity.php"
+  },
+  "require": {
+    "php": ">=8.2"
+  }
+}

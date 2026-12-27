@@ -1,0 +1,51 @@
+[package]
+name = "rhumbly-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-adapters = { version = "0.1.0", path = "../adapters" }
+anyhow = "=1.0.105"
+rhumbly-context = { version = "0.1.0", path = "../context" }
+rhumbly-core = { version = "0.1.0", path = "../core" }
+rhumbly-daemon = { version = "0.1.0", path = "../daemon" }
+rhumbly-eval = { version = "0.1.0", path = "../eval" }
+rhumbly-index = { version = "0.1.0", path = "../index" }
+rhumbly-search = { version = "0.1.0", path = "../search" }
+rhumbly-store = { version = "0.1.0", path = "../store" }
+rhumbly-ui = { version = "0.1.0", path = "../ui" }
+rhumbly-workspace = { version = "0.1.0", path = "../workspace" }
+blake3 = "=1.8.9"
+clap = { version = "=4.6.10", features = ["derive"] }
+ctrlc = { version = "=3.5.4", features = ["termination"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "=1.12.0"
+assert_cmd = "=2.2.2"
+predicates = "=3.1.4"
+tempfile = "=3.27.0"
+toml = "=1.2.3"
+
+[[bin]]
+name = "rhumbly"
+path = "src/main.rs"
+
+[[test]]
+name = "live_rename"
+harness = false
+
+[[test]]
+name = "live_semantic"
+harness = false
+
+[[test]]
+name = "parity"
+harness = false

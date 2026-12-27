@@ -1,0 +1,19 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "src/parity.php"
+manifest = "composer.json"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 18
+ast_query = "(function_definition name: (name) @name)"
+call_line = 25
+call_column = 15
+dispatch_symbol = "run"
+dispatch_caller = "parity_entry"
+dispatch_line = 26
+dispatch_implementation = "LocalWorker"
+dispatch_base = "Worker"
+unused_import = 'use DateTimeImmutable as Unused;'
+diagnostic_file = "src/diagnostic.php"
+diagnostic_line = 5
+route = "/parity"
+route_file = "routes/web.php"

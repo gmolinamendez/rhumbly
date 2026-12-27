@@ -1,0 +1,18 @@
+{
+  "resourceSpans": [{
+    "scopeSpans": [{
+      "spans": [{
+        "spanId": "0000000000000001",
+        "name": "main",
+        "startTimeUnixNano": "10",
+        "endTimeUnixNano": "20",
+        "attributes": [
+          {"key": "code.filepath", "value": {"stringValue": "__RUST_PATH__"}},
+          {"key": "code.lineno", "value": {"intValue": "1"}},
+          {"key": "code.function", "value": {"stringValue": "main"}},
+          {"key": "custom.secret", "value": {"stringValue": "must-not-be-stored"}}
+        ]
+      }]
+    }]
+  }]
+}

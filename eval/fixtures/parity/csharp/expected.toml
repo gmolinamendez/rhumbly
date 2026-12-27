@@ -1,0 +1,17 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "Program.cs"
+manifest = "Parity.csproj"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 15
+ast_query = "(method_declaration name: (identifier) @name)"
+call_line = 19
+call_column = 22
+dispatch_symbol = "Run"
+dispatch_caller = "parity_entry"
+dispatch_line = 20
+dispatch_implementation = "LocalWorker"
+dispatch_base = "IWorker"
+unused_import = 'using System.Text;'
+diagnostic_file = "Diagnostic.cs"
+diagnostic_line = 4

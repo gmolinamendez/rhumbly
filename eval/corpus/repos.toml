@@ -1,0 +1,577 @@
+schema = "rhumbly.eval.corpus.v1"
+
+[[repos]]
+id = "itoa"
+url = "https://github.com/dtolnay/itoa"
+sha = "af77385d0daf4d0e949e81f2588be2e44f69f086"
+language = "rust"
+loc_band = "<10k"
+license = "MIT OR Apache-2.0"
+
+[[repos]]
+id = "fastrand"
+url = "https://github.com/smol-rs/fastrand"
+sha = "728a5b503ff233098d9808d572295c4c4f652cd7"
+language = "rust"
+loc_band = "<10k"
+license = "Apache-2.0 OR MIT"
+
+[[repos]]
+id = "symfony-polyfill-php80"
+url = "https://github.com/symfony/polyfill-php80"
+sha = "60328e362d4c2c802a54fcbf04f9d3fb892b4cf8"
+language = "php"
+loc_band = "<10k"
+license = "MIT"
+
+[[repos]]
+id = "polly"
+url = "https://github.com/App-vNext/Polly"
+sha = "c1ef2cfe03998ea6f62747e02d60b1337f2046aa"
+language = "csharp"
+loc_band = "100k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "fluentvalidation"
+url = "https://github.com/FluentValidation/FluentValidation"
+sha = "5903fa65863ec66dabf10646b9c09b33130a03e8"
+language = "csharp"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "guzzle"
+url = "https://github.com/guzzle/guzzle"
+sha = "d86665b8a65bcc39f59d92dc075a0b95cfb8e367"
+language = "php"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "monolog"
+url = "https://github.com/Seldaek/monolog"
+sha = "daf2f4f652e85687434322173714cb8968c35ef0"
+language = "php"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "serde-json"
+url = "https://github.com/serde-rs/json"
+sha = "fb0e0849a5f39efdf2847519d762fd130ec9f290"
+language = "rust"
+loc_band = "10k"
+license = "MIT OR Apache-2.0"
+
+[[repos]]
+id = "bytes"
+url = "https://github.com/tokio-rs/bytes"
+sha = "67edc2b999d669eb4f471aff576e213dbcb58871"
+language = "rust"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "zod"
+url = "https://github.com/colinhacks/zod"
+sha = "a68a1aee7b3b4c189bac19680dd6f0a1ac9e9e9f"
+language = "typescript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "trpc"
+url = "https://github.com/trpc/trpc"
+sha = "cc244082da130563811707d8d3bd0bbfef1c99dd"
+language = "typescript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "hono"
+url = "https://github.com/honojs/hono"
+sha = "e85c476c9122ce509be4d42e0f0500d45df02597"
+language = "typescript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "express"
+url = "https://github.com/expressjs/express"
+sha = "43fca52d28a422c8be48fd489cbd4f2d6152bab6"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "chalk"
+url = "https://github.com/chalk/chalk"
+sha = "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f"
+language = "javascript"
+loc_band = "<10k"
+license = "MIT"
+
+[[repos]]
+id = "yargs"
+url = "https://github.com/yargs/yargs"
+sha = "feb7f2d5fb353b821a162a41c558f9201736c11a"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "httpx"
+url = "https://github.com/encode/httpx"
+sha = "e347fb5e93b91f7cf63a575f595f33db8d90fe20"
+language = "python"
+loc_band = "10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "click"
+url = "https://github.com/pallets/click"
+sha = "656c391b60c93f2cb052967f7e9c66a8d678900d"
+language = "python"
+loc_band = "10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "fastapi"
+url = "https://github.com/fastapi/fastapi"
+sha = "48f3584d8bf2326e26b5ccd4fc26156a49e6937b"
+language = "python"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "chi"
+url = "https://github.com/go-chi/chi"
+sha = "7a71d40988a63728d8a700c0667325ed29fd3933"
+language = "go"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "gin"
+url = "https://github.com/gin-gonic/gin"
+sha = "fb80bbdcf8d22f4e2fdc49adaae49ea2b58509f7"
+language = "go"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "cobra"
+url = "https://github.com/spf13/cobra"
+sha = "7e347144575b042e329f09a3d14110197f6d293a"
+language = "go"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "aspnetcore"
+url = "https://github.com/dotnet/aspnetcore"
+sha = "22a1ca58d9e2da91a427efc17187269f1b631a93"
+language = "csharp"
+loc_band = "1M+"
+license = "MIT"
+
+[[repos]]
+id = "eshop"
+url = "https://github.com/dotnet/eShop"
+sha = "f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd"
+language = "csharp"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "clean-architecture"
+url = "https://github.com/jasontaylordev/CleanArchitecture"
+sha = "daf46a6d250f85cf27e0489229f05cd3ccdde891"
+language = "csharp"
+loc_band = "<10k"
+license = "MIT"
+
+[[repos]]
+id = "humanizer"
+url = "https://github.com/Humanizr/Humanizer"
+sha = "2af006adb52d9697a00e5efee4a9a29a3b558a84"
+language = "csharp"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "newtonsoft-json"
+url = "https://github.com/JamesNK/Newtonsoft.Json"
+sha = "52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa"
+language = "csharp"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "serilog"
+url = "https://github.com/serilog/serilog"
+sha = "f951c20cbccf2154eb09920437bd95e8b37f75c0"
+language = "csharp"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "dapper"
+url = "https://github.com/DapperLib/Dapper"
+sha = "4fbac39298f927d0f621eda85110b70e33cd2dfb"
+language = "csharp"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "nlog"
+url = "https://github.com/nlog/NLog"
+sha = "7e7d2e31f1c5a764bc4cac33dcc669187fc3b088"
+language = "csharp"
+loc_band = "100k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "laravel-framework"
+url = "https://github.com/laravel/framework"
+sha = "49be9fa4207424902560070094aad8e81493caef"
+language = "php"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "symfony"
+url = "https://github.com/symfony/symfony"
+sha = "ceef123bfbfd6618665995f242ecb99c7957bb1b"
+language = "php"
+loc_band = "1M+"
+license = "MIT"
+
+[[repos]]
+id = "symfony-demo"
+url = "https://github.com/symfony/demo"
+sha = "2057831c670e25acfd093d3bf07ed4646f0f37fd"
+language = "php"
+loc_band = "<10k"
+license = "MIT"
+
+[[repos]]
+id = "composer"
+url = "https://github.com/composer/composer"
+sha = "515bf49fe2e17ce45171f992f33bff7c4ab912f3"
+language = "php"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "phpunit"
+url = "https://github.com/sebastianbergmann/phpunit"
+sha = "2a3ed719f20b9a1c13821ecd6bf86c1c0a638b35"
+language = "php"
+loc_band = "100k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "php-parser"
+url = "https://github.com/nikic/PHP-Parser"
+sha = "de4244d3d60edae5f385335541c455da9335fefd"
+language = "php"
+loc_band = "10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "slim"
+url = "https://github.com/slimphp/Slim"
+sha = "08606f7b0892a232ab199f302961799a5f637bb7"
+language = "php"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "doctrine-orm"
+url = "https://github.com/doctrine/orm"
+sha = "2153ccb10d3891fb2d8c25fab5c625b7621717bb"
+language = "php"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "bookstack"
+url = "https://github.com/BookStackApp/BookStack"
+sha = "173fd868bc41f676d291984c444b8acca4537c36"
+language = "php"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "carbon"
+url = "https://github.com/briannesbitt/Carbon"
+sha = "718bd5fd3f78802fbaffa6dd045c5856cfa0f8f9"
+language = "php"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "axum"
+url = "https://github.com/tokio-rs/axum"
+sha = "b04b2988591c79793d964ebdac2b50e88eccc648"
+language = "rust"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "actix-web"
+url = "https://github.com/actix/actix-web"
+sha = "8b0126c9aadad5491990b6fb9600e645ff186567"
+language = "rust"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "tokio"
+url = "https://github.com/tokio-rs/tokio"
+sha = "5fb19a83dcd29e63fbd1c185c3a478607b67bd67"
+language = "rust"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "clap"
+url = "https://github.com/clap-rs/clap"
+sha = "275db34ea9ac56b0f07bba784ab77a535bb492cc"
+language = "rust"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "tauri"
+url = "https://github.com/tauri-apps/tauri"
+sha = "cb5c75809fd0000f562358a666f522aa08a7cfc3"
+language = "rust"
+loc_band = "100k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "bat"
+url = "https://github.com/sharkdp/bat"
+sha = "486090bdb6aa222eef5fe41dc5d7b10315ba0ba2"
+language = "rust"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "nestjs"
+url = "https://github.com/nestjs/nest"
+sha = "5c944ceeb8eda6a2753b09dee5e712dd0cca1bdf"
+language = "typescript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "vscode"
+url = "https://github.com/microsoft/vscode"
+sha = "7c72ad73f2ddda8ff3036e6e7ec7d6e1e5e7295e"
+language = "typescript"
+loc_band = "1M+"
+license = "MIT"
+
+[[repos]]
+id = "typeorm"
+url = "https://github.com/typeorm/typeorm"
+sha = "a68efbacdfceca3f2b76ffcbdf7de7c1ab8b09a5"
+language = "typescript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "vue-core"
+url = "https://github.com/vuejs/core"
+sha = "f6d7e14af7f5c581dff512dc510a6b3be4de25fa"
+language = "typescript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "nx"
+url = "https://github.com/nrwl/nx"
+sha = "411314f6fd315d4bc9c9422113e5f9ef0c7e345c"
+language = "typescript"
+loc_band = "1M+"
+license = "MIT"
+
+[[repos]]
+id = "axios"
+url = "https://github.com/axios/axios"
+sha = "ff6f62894640782779f6aeefdc752f02acbed3b4"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "fastify"
+url = "https://github.com/fastify/fastify"
+sha = "780cf49b660e916baa11987846d081b24f49f24f"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "koa"
+url = "https://github.com/koajs/koa"
+sha = "87a110705c2e108d30cc87bb8e4468eb34904e45"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "mocha"
+url = "https://github.com/mochajs/mocha"
+sha = "522287a2845ee22f8a886c6ce4b94e7437395d71"
+language = "javascript"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "eslint"
+url = "https://github.com/eslint/eslint"
+sha = "91a2dff9e5aaa0b860028b0db136a2016d1e478b"
+language = "javascript"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "webpack"
+url = "https://github.com/webpack/webpack"
+sha = "749a5fdfad98951fa4bb02c76284426b0b63ec9c"
+language = "javascript"
+loc_band = "1M+"
+license = "MIT"
+
+[[repos]]
+id = "flask"
+url = "https://github.com/pallets/flask"
+sha = "49943b5a94413a530761350f04e896f76e8d620e"
+language = "python"
+loc_band = "10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "django"
+url = "https://github.com/django/django"
+sha = "75c356457b9c742933124e6dc2eb7422135c5c30"
+language = "python"
+loc_band = "100k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "full-stack-fastapi-template"
+url = "https://github.com/fastapi/full-stack-fastapi-template"
+sha = "19245037d83a87900fa78a23940a315cc98c8cc4"
+language = "python"
+loc_band = "<10k"
+license = "MIT"
+
+[[repos]]
+id = "starlette"
+url = "https://github.com/encode/starlette"
+sha = "a82d6354056b4a4e6454d95868677077b7fbb60d"
+language = "python"
+loc_band = "10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "pydantic"
+url = "https://github.com/pydantic/pydantic"
+sha = "779f9c03144d2732b0d7ec792b6a6507525ae098"
+language = "python"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "requests"
+url = "https://github.com/psf/requests"
+sha = "76dfda3dbbe33933fa68700320ad889a3b97aa6a"
+language = "python"
+loc_band = "10k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "pytest"
+url = "https://github.com/pytest-dev/pytest"
+sha = "d97ba6e2ada75abc22858565c50382edb20fd792"
+language = "python"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "echo"
+url = "https://github.com/labstack/echo"
+sha = "207d69645f7c30977d507021d4cf68d604fdaca1"
+language = "go"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "fiber"
+url = "https://github.com/gofiber/fiber"
+sha = "adf3c354ad9f5fd39f330cb83f809c271a05e061"
+language = "go"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "testify"
+url = "https://github.com/stretchr/testify"
+sha = "87a7b9d57689f6579db2da795ab8deeab29cb724"
+language = "go"
+loc_band = "10k"
+license = "MIT"
+
+[[repos]]
+id = "gorilla-mux"
+url = "https://github.com/gorilla/mux"
+sha = "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265"
+language = "go"
+loc_band = "<10k"
+license = "BSD-3-Clause"
+
+[[repos]]
+id = "prometheus"
+url = "https://github.com/prometheus/prometheus"
+sha = "032e10b20723050d460ef9c273c4321e5af207b5"
+language = "go"
+loc_band = "100k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "gitea"
+url = "https://github.com/go-gitea/gitea"
+sha = "400a660f2ffa4c142026dc82bb6e91d796cd1574"
+language = "go"
+loc_band = "100k"
+license = "MIT"
+
+[[repos]]
+id = "kubernetes"
+url = "https://github.com/kubernetes/kubernetes"
+sha = "5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086"
+language = "go"
+loc_band = "1M+"
+license = "Apache-2.0"
+
+[[repos]]
+id = "hugo"
+url = "https://github.com/gohugoio/hugo"
+sha = "883e6a2e7da82b8f08fb3d6ac0f5604329c0e1bc"
+language = "go"
+loc_band = "100k"
+license = "Apache-2.0"
+
+[[repos]]
+id = "grpc-gateway"
+url = "https://github.com/grpc-ecosystem/grpc-gateway"
+sha = "c1239fac7e5ee61bd8d08ceca74fdba358d524f5"
+language = "go"
+loc_band = "100k"
+license = "BSD-3-Clause"

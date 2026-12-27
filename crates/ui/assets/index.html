@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhumbly Local Graph Explorer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Rhumbly Graph Explorer</h1>
+      <span id="health-badge" class="badge badge-muted">Locked</span>
+    </div>
+    <form id="auth-form" class="auth-form" autocomplete="off">
+      <label for="token-input">Session Token</label>
+      <input id="token-input" type="password" placeholder="64-hex bearer token" required>
+      <button type="submit">Connect</button>
+    </form>
+  </header>
+
+  <section id="health-bar" class="health-bar">
+    <span id="health-summary">Enter the session token printed by Rhumbly to inspect the pinned generation.</span>
+  </section>
+
+  <section class="controls">
+    <label>
+      Mode
+      <select id="mode-select">
+        <option value="aggregated">aggregated</option>
+        <option value="detailed">detailed</option>
+      </select>
+    </label>
+    <label>
+      Prefix
+      <input id="prefix-input" type="text" placeholder="e.g. src">
+    </label>
+    <label>
+      Kind
+      <select id="kind-select">
+        <option value="">all</option>
+        <option value="calls">calls</option>
+        <option value="macro_call">macro_call</option>
+        <option value="inherits">inherits</option>
+        <option value="contains">contains</option>
+        <option value="function">function</option>
+        <option value="method">method</option>
+        <option value="struct">struct</option>
+        <option value="class">class</option>
+        <option value="interface">interface</option>
+        <option value="trait">trait</option>
+        <option value="file">file</option>
+      </select>
+    </label>
+    <label>
+      Min Certainty
+      <select id="certainty-select">
+        <option value="candidate">candidate</option>
+        <option value="inferred">inferred</option>
+        <option value="explicit">explicit</option>
+        <option value="verified_static">verified_static</option>
+        <option value="unresolved">unresolved</option>
+      </select>
+    </label>
+    <label>
+      Max Nodes
+      <input id="max-nodes-input" type="number" min="1" max="500" value="200">
+    </label>
+    <label>
+      Max Edges
+      <input id="max-edges-input" type="number" min="1" max="2000" value="500">
+    </label>
+    <button id="refresh-btn" type="button">Load Graph</button>
+  </section>
+
+  <main class="workspace">
+    <div class="canvas-pane">
+      <div id="graph-meta" class="graph-meta">No graph loaded.</div>
+      <svg id="graph-svg" viewBox="0 0 1200 760" role="img" aria-label="Code dependency graph"></svg>
+    </div>
+    <aside class="inspector-pane">
+      <h2>Evidence Drill-Down</h2>
+      <div id="selection-meta" class="meta-box">Select a node or edge to inspect provenance and verified source.</div>
+      <pre id="evidence-snippet" class="snippet-box"></pre>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

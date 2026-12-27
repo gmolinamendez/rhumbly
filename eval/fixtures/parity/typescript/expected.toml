@@ -1,0 +1,17 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "parity.ts"
+manifest = "tsconfig.json"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 13
+ast_query = "(function_declaration name: (identifier) @name)"
+call_line = 18
+call_column = 20
+dispatch_symbol = "run"
+dispatch_caller = "parity_entry"
+dispatch_line = 19
+dispatch_implementation = "LocalWorker"
+dispatch_base = "Worker"
+unused_import = 'import { unused } from "./support.js";'
+diagnostic_file = "diagnostic.ts"
+diagnostic_line = 2

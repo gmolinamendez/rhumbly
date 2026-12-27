@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  check:
+    name: fmt, clippy, test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RHUMBLY_EVAL_REQUIRE_RG: "1"
+      # Hosted runners have no SCIP indexers, so those parity rows are skipped.
+      RHUMBLY_PARITY_REQUIRE_SCIP: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Protect locked holdout data
+        if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'holdout-change-approved') }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        run: |
+          changes=$(git diff --name-only "origin/${BASE_REF}...HEAD" -- ':(glob)eval/queries/holdout.*')
+          if [[ -n "$changes" ]]; then
+            printf '%s\n' 'Holdout changes require the holdout-change-approved label.' "$changes" >&2
+            exit 1
+          fi
+      - name: Install pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: "false"
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Ensure ripgrep
+        shell: bash
+        run: |
+          if ! command -v rg >/dev/null; then
+            if [[ "$RUNNER_OS" == macOS ]]; then brew install ripgrep; else
+              sudo apt-get update && sudo apt-get install --yes ripgrep; fi
+          fi
+      - run: cargo test --workspace --locked
+      - name: Verify evaluation holdout lock
+        run: cargo run --locked -p rhumbly-cli -- eval holdout check
+
+  supply-chain:
+    name: cargo-deny (advisories, licenses, bans, sources)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - run: cargo install --locked --version 0.22.3 cargo-deny
+      - run: cargo deny --locked check

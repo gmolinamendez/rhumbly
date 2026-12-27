@@ -1,0 +1,21 @@
+[package]
+name = "rhumbly-context"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-core = { version = "0.1.0", path = "../core" }
+rhumbly-index = { version = "0.1.0", path = "../index" }
+rhumbly-search = { version = "0.1.0", path = "../search" }
+serde = { version = "=1.0.230", features = ["derive"] }
+thiserror = "=2.0.21"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "=1.12.0"
+tempfile = "=3.27.0"

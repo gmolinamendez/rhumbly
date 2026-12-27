@@ -1,0 +1,113 @@
+use super::Site;
+use crate::names;
+use rhumbly_core::Language;
+use tree_sitter::Node;
+
+pub(super) fn site(language: Language, node: Node<'_>) -> Option<Site<'_>> {
+    let field = match (language, node.kind()) {
+        (Language::Python, "call") => "function",
+        (Language::TypeScript | Language::JavaScript, "call_expression") => "function",
+        (Language::TypeScript | Language::JavaScript, "new_expression") => "constructor",
+        _ => return None,
+    };
+    let Some(callee) = node.child_by_field_name(field) else {
+        return Some(Site::Invalid);
+    };
+    Some(match callee.kind() {
+        "identifier" => Site::Named(callee, None),
+        "member_expression" | "attribute" => {
+            let field = if language == Language::Python {
+                "attribute"
+            } else {
+                "property"
+            };
+            match (
+                callee.child_by_field_name(field),
+                callee.child_by_field_name("object"),
+            ) {
+                (Some(name), Some(receiver))
+                    if matches!(
+                        name.kind(),
+                        "identifier" | "property_identifier" | "private_property_identifier"
+                    ) =>
+                {
+                    Site::Named(name, Some(receiver))
+                }
+                _ => Site::Invalid,
+            }
+        }
+        "subscript_expression" | "subscript" => Site::Dynamic,
+        _ => Site::Unsupported,
+    })
+}
+
+pub(super) fn python_self(source: &[u8], node: Node<'_>) -> bool {
+    let Some(name @ ("self" | "cls")) = names::source_text(source, node) else {
+        return false;
+    };
+    if node.kind() != "identifier" {
+        return false;
+    }
+    let mut ancestor = node.parent();
+    for _ in 0..256 {
+        let Some(parent) = ancestor else { break };
+        if parent.kind() == "lambda" {
+            break;
+        }
+        if parent.kind() == "function_definition" {
+            return python_instance_parameter(source, parent)
+                .and_then(|parameter| names::source_text(source, parameter))
+                == Some(name);
+        }
+        ancestor = parent.parent();
+    }
+    false
+}
+
+pub(crate) fn python_method(node: Node<'_>) -> bool {
+    crate::walk::script::decorated(node)
+        .parent()
+        .and_then(|body| body.parent())
+        .is_some_and(|owner| owner.kind() == "class_definition")
+}
+
+pub(crate) fn python_instance_parameter<'tree>(
+    source: &[u8],
+    node: Node<'tree>,
+) -> Option<Node<'tree>> {
+    if !python_method(node) {
+        return None;
+    }
+    let decorated = crate::walk::script::decorated(node);
+    if decorated != node
+        && decorated
+            .named_children(&mut decorated.walk())
+            .any(|child| {
+                child.kind() == "decorator"
+                    && names::child(child, "identifier")
+                        .and_then(|name| names::source_text(source, name))
+                        == Some("staticmethod")
+            })
+    {
+        return None;
+    }
+    first_parameter(node)
+}
+
+pub(crate) fn first_parameter(node: Node<'_>) -> Option<Node<'_>> {
+    let parameters = node.child_by_field_name("parameters")?;
+    parameters
+        .named_children(&mut parameters.walk())
+        .find(|parameter| !parameter.is_extra())
+        .and_then(parameter_name)
+}
+
+pub(crate) fn parameter_name(node: Node<'_>) -> Option<Node<'_>> {
+    match node.kind() {
+        "identifier" => Some(node),
+        "typed_parameter" => names::child(node, "identifier"),
+        _ => node
+            .child_by_field_name("pattern")
+            .or_else(|| node.child_by_field_name("name")),
+    }
+}

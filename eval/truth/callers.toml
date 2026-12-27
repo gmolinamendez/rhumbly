@@ -1,0 +1,59 @@
+schema = "rhumbly.eval.callers_truth.v1"
+source = "manual"
+author = "dev-fixture (unadjudicated)"
+adjudicated = false
+
+[[callers.cache-callers]]
+path = "Service.cs"
+start_byte = 291
+enclosing_symbol = "Eval.Refresh.Service.RefreshCache"
+
+[[callers.worker-callers]]
+path = "worker.rs"
+start_byte = 115
+enclosing_symbol = "start_worker"
+
+[[callers.invoice-callers]]
+path = "checkout.php"
+start_byte = 148
+enclosing_symbol = "Eval.Billing.publish_invoice"
+
+[[callers.ts-dispatch-callers]]
+path = "router.ts"
+start_byte = 249
+enclosing_symbol = "routeApi"
+
+[[callers.js-dispatch-callers]]
+path = "handler.js"
+start_byte = 232
+enclosing_symbol = "handleJson"
+
+[[callers.python-dispatch-callers]]
+path = "pipeline.py"
+start_byte = 263
+enclosing_symbol = "normalize_input"
+
+[[callers.go-dispatch-callers]]
+path = "server.go"
+start_byte = 251
+enclosing_symbol = "respondHealth"
+
+[[callers.broken-rust-callers]]
+path = "api.rs"
+start_byte = 122
+enclosing_symbol = "handle_checkout"
+
+[[callers.broken-csharp-callers]]
+path = "Orders.cs"
+start_byte = 192
+enclosing_symbol = "OrderService.Checkout"
+
+[[callers.broken-python-callers]]
+path = "jobs.py"
+start_byte = 118
+enclosing_symbol = "run_nightly"
+
+[[callers.multi-service-client-callers]]
+path = "billing-service/ordersClient.ts"
+start_byte = 292
+enclosing_symbol = "invoiceFor"

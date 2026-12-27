@@ -1,0 +1,17 @@
+# Hand-authored from the fixture source. Lines and columns are 1-based.
+source = "parity/__init__.py"
+manifest = "pyproject.toml"
+symbol = "parity_leaf"
+caller = "parity_entry"
+definition_line = 14
+ast_query = "(function_definition name: (identifier) @name)"
+call_line = 19
+call_column = 14
+dispatch_symbol = "run"
+dispatch_caller = "parity_entry"
+dispatch_line = 20
+dispatch_implementation = "LocalWorker"
+dispatch_base = "Worker"
+unused_import = 'from pathlib import Path'
+diagnostic_file = "parity/diagnostic.py"
+diagnostic_line = 2

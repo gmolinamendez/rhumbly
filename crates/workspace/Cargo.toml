@@ -1,0 +1,28 @@
+[package]
+name = "rhumbly-workspace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rhumbly-core = { version = "0.1.0", path = "../core" }
+blake3 = "=1.8.9"
+gix = { version = "=0.91.0", default-features = false, features = ["blob-diff", "revision", "sha1", "sha256"] }
+gix-config = "=0.63.0"
+ignore = "=0.4.35"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
+thiserror = "=2.0.21"
+toml = "=1.2.3"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "=1.1.6", features = ["fs"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+proptest = "=1.12.0"

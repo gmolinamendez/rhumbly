@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc b30cfdec2a47ca87fc1e973ba6bfeef827352deb831bcd5d9b0486caaa008ed6 # shrinks to haystack = "aaaaaaaaaaaaaaaaaaaaaabaa\na\nabaaa\n\nbaa\n", needle = "a"

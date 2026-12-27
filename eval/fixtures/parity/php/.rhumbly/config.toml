@@ -1,0 +1,3 @@
+# Match the type-error fixture's intended strict scalar checking.
+[lsp.settings.php.intelephense.diagnostics]
+strictTypes = true
