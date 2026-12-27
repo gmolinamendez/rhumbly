@@ -78,6 +78,11 @@ pub(super) fn read_worktree_index(
     let file = open_regular_file(dir, &index)
         .map_err(|_| GitReadError::WorktreeIndex)?
         .ok_or(GitReadError::WorktreeIndex)?;
+    // Entries that changed at or after this time cannot be trusted by their file times.
+    let written = file
+        .metadata()
+        .and_then(|metadata| metadata.modified())
+        .unwrap_or(SystemTime::UNIX_EPOCH);
     let mut data = Vec::new();
     file.take(MAX_INDEX_BYTES as u64 + 1)
         .read_to_end(&mut data)
@@ -87,7 +92,7 @@ pub(super) fn read_worktree_index(
     }
     let (index, _) = gix::index::State::from_bytes(
         &data,
-        SystemTime::UNIX_EPOCH.into(),
+        written.into(),
         repository.object_hash(),
         gix::index::decode::Options {
             thread_limit: Some(1),

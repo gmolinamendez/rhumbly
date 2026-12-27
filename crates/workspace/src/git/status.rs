@@ -3,9 +3,16 @@ use super::{
     read_worktree_index,
 };
 use crate::{PathPresence, WalkLimits, walk::walk_scoped};
-use gix::{Repository, object::Kind};
+use gix::{
+    Repository,
+    index::{
+        entry::{Stat, stat},
+        fs::Metadata,
+    },
+    object::Kind,
+};
 use rhumbly_core::RelativePath;
-use std::{collections::BTreeMap, io::Read};
+use std::{collections::BTreeMap, fs::File, io::Read};
 
 const MAX_STATUS_HASH_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -31,6 +38,25 @@ pub struct GitStatus {
     pub truncated: bool,
     /// Reasons hashing was skipped for a path.
     pub notes: Vec<String>,
+}
+
+/// A tracked file as the Git index recorded it.
+struct IndexedFile {
+    id: gix::ObjectId,
+    stat: Stat,
+    /// The file could have changed after Git recorded it without a visible change of its times.
+    racy: bool,
+}
+
+impl IndexedFile {
+    /// Whether size, times and identity prove the file unchanged, as `git status` decides it.
+    fn is_untouched(&self, file: &File) -> bool {
+        !self.racy
+            && Metadata::from_file(file)
+                .ok()
+                .and_then(|metadata| Stat::from_fs(&metadata).ok())
+                .is_some_and(|current| self.stat.matches(&current, stat::Options::default()))
+    }
 }
 
 /// Compares HEAD, the index, and eligible worktree files without invoking Git.
@@ -79,18 +105,24 @@ fn status_with_budget(
     let mut statuses = BTreeMap::new();
     let mut notes = Vec::new();
     let mut hashed_bytes = 0_u64;
-    for (path, id) in &indexed {
-        let staged = head.get(path) != Some(id);
+    for (path, entry) in &indexed {
+        let staged = head.get(path) != Some(&entry.id);
+        let opened = match worktree.get(path) {
+            Some(_) => {
+                open_regular_file(&workspace.root, path).map_err(|_| GitReadError::WorktreeIndex)?
+            }
+            None => None,
+        };
+        let untouched = opened.as_ref().is_some_and(|file| entry.is_untouched(file));
         let (unstaged, skipped) = match worktree.get(path) {
+            Some(_) if untouched => (false, None),
             Some(file) if file.oversized => (true, Some("file exceeds per-file hashing limit")),
             Some(file) if hashed_bytes.saturating_add(file.size) > hash_budget => {
                 (true, Some("total Git status hashing budget reached"))
             }
             Some(file) => {
                 hashed_bytes = hashed_bytes.saturating_add(file.size);
-                let file = open_regular_file(&workspace.root, path)
-                    .map_err(|_| GitReadError::WorktreeIndex)?
-                    .ok_or(GitReadError::WorktreeIndex)?;
+                let file = opened.ok_or(GitReadError::WorktreeIndex)?;
                 let mut bytes = Vec::new();
                 file.take(limits.max_file_bytes + 1)
                     .read_to_end(&mut bytes)
@@ -99,9 +131,9 @@ fn status_with_budget(
                     (true, Some("file grew beyond per-file hashing limit"))
                 } else {
                     (
-                        &gix::objs::compute_hash(repository.object_hash(), Kind::Blob, &bytes)
+                        gix::objs::compute_hash(repository.object_hash(), Kind::Blob, &bytes)
                             .map_err(GitReadError::Object)?
-                            != id,
+                            != entry.id,
                         None,
                     )
                 }
@@ -171,7 +203,7 @@ fn status_with_budget(
 
 fn read_index_paths(
     repository: &Repository,
-) -> Result<BTreeMap<RelativePath, gix::ObjectId>, GitReadError> {
+) -> Result<BTreeMap<RelativePath, IndexedFile>, GitReadError> {
     let Some(index) = read_worktree_index(repository)? else {
         return Ok(BTreeMap::new());
     };
@@ -183,7 +215,14 @@ fn read_index_paths(
             let path =
                 std::str::from_utf8(entry.path(&index)).map_err(|_| GitReadError::InvalidPath)?;
             let path = RelativePath::new(path).map_err(|_| GitReadError::InvalidPath)?;
-            Ok((path, entry.id))
+            let file = IndexedFile {
+                id: entry.id,
+                stat: entry.stat,
+                racy: entry
+                    .stat
+                    .is_racy(index.timestamp(), stat::Options::default()),
+            };
+            Ok((path, file))
         })
         .collect()
 }
@@ -213,6 +252,39 @@ mod tests {
         Ok(())
     }
 
+    /// Large repositories exceed the budget, and Git does not read untouched files either.
+    #[test]
+    fn untouched_files_need_no_hashing() -> Result<(), Box<dyn std::error::Error>> {
+        let directory = tempdir()?;
+        let root = directory.path();
+        for name in ["same.rs", "edited.rs", "touched.rs"] {
+            fs::write(root.join(name), "fn main() {}\n")?;
+            let old = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+            fs::File::options()
+                .write(true)
+                .open(root.join(name))?
+                .set_modified(old)?;
+        }
+        git(root, &["init", "-q"])?;
+        git(root, &["add", "."])?;
+        git(root, &["commit", "-q", "-m", "initial"])?;
+        // The same size and another time: only reading the file tells the two apart.
+        fs::write(root.join("edited.rs"), "fn mean() {}\n")?;
+        fs::write(root.join("touched.rs"), "fn main() {}\n")?;
+        let workspace = crate::discover(root)?;
+        let unstaged = |budget| -> Result<Vec<String>, GitReadError> {
+            let report = status_with_budget(&workspace, 20, budget)?;
+            Ok(report
+                .paths
+                .iter()
+                .map(|entry| entry.path.as_str().to_owned())
+                .collect())
+        };
+        assert_eq!(unstaged(0)?, ["edited.rs", "touched.rs"]);
+        assert_eq!(unstaged(MAX_STATUS_HASH_BYTES)?, ["edited.rs"]);
+        Ok(())
+    }
+
     #[test]
     fn budget_exhaustion_reports_unstaged_with_note() -> Result<(), Box<dyn std::error::Error>> {
         let directory = tempdir()?;
@@ -221,6 +293,12 @@ mod tests {
         git(root, &["init", "-q"])?;
         git(root, &["add", "tracked.rs"])?;
         git(root, &["commit", "-q", "-m", "initial"])?;
+        // Another time than Git recorded, so that only hashing could clear the file.
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        fs::File::options()
+            .write(true)
+            .open(root.join("tracked.rs"))?
+            .set_modified(old)?;
         let workspace = crate::discover(root)?;
         let report = status_with_budget(&workspace, 20, 0)?;
         assert!(
