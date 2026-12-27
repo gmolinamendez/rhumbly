@@ -1,5 +1,6 @@
 //! Read-only rename and code action requests.
 
+mod dependency;
 mod diagnostics;
 mod health_previews;
 mod name;

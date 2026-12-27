@@ -1,6 +1,6 @@
 //! Read-only rename requests.
 
-use super::{EditDocument, LiveLspClient, LspRenamePreview, validate_new_name};
+use super::{EditDocument, LiveLspClient, LspRenamePreview, dependency, validate_new_name};
 use crate::lsp_live::{LspLiveError, LspRange, lsp_range_to_byte_range};
 use rhumbly_core::RelativePath;
 use serde_json::{Value, json};
@@ -44,6 +44,15 @@ impl LiveLspClient {
             json!({"textDocument": {"uri": doc.uri}, "position": doc.range.start, "newName": new_name}),
             deadline,
         )?;
+        let dependency_file = dependency::first_changed_file(&self.canonical_root, path, &response);
+        if dependency_file.is_some() {
+            self.verify_edit_document(&doc)?;
+            return Ok(LspRenamePreview {
+                rejected: true,
+                dependency_file,
+                ..Default::default()
+            });
+        }
         // Some servers answer a rename they cannot perform with an empty edit instead of null.
         let preview = self
             .ground_edit(&doc, &response, limit, true)?
@@ -52,6 +61,7 @@ impl LiveLspClient {
         Ok(LspRenamePreview {
             unsupported: false,
             rejected: preview.is_none(),
+            dependency_file: None,
             // A load that started meanwhile can have cut the answer short.
             project_loaded: loaded_before
                 .and_then(|before| Some(before && self.project_loaded(path)?)),

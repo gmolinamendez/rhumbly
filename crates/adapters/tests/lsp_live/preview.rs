@@ -56,6 +56,28 @@ pub(super) fn rename_without_changes_is_rejected() {
     client.shutdown().expect("shutdown");
 }
 
+pub(super) fn rename_into_a_dependency_is_rejected() {
+    let (_workspace, root, _) = setup_workspace();
+    let path = RelativePath::new("src/lib.rs").expect("source path");
+    let source = fs::read_to_string(root.join(path.as_str())).expect("source");
+    let start = source.find("target() {}").expect("target offset");
+    let mut client = LiveLspClient::spawn(
+        LspClientConfig::new("rust"),
+        &mock_trust("rename_dependency"),
+        &root,
+    )
+    .expect("start mock language server");
+
+    // The limit cuts the preview before the dependency, which must not hide it.
+    let result = client
+        .rename_preview(&path, start, "renamed", 1)
+        .expect("rename");
+    assert!(result.rejected && result.preview.is_none());
+    let file = result.dependency_file.expect("file of the dependency");
+    assert_eq!(file.as_str(), "node_modules/lib/api.rs");
+    client.shutdown().expect("shutdown");
+}
+
 pub(super) fn m4_preview(case: &str) {
     let (_workspace, root, _) = setup_workspace();
     let path = RelativePath::new("src/lib.rs").expect("path");

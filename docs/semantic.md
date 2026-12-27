@@ -91,6 +91,10 @@ positions. Organize imports and format operate on the whole file. Code actions u
 an exclusive UTF-8 byte end. Rename names must be 1–256 bytes with no control
 characters. Rhumbly calls `prepareRename` when the server supports it and
 reports a null result, or an edit without any change, as a rejected rename.
+It also rejects a rename that would change an installed dependency
+(`node_modules`, `site-packages`, or a `vendor` folder managed by Composer or
+Go) and names the first such file in `dependency_file`: the name belongs to
+that library, so changing only the project's own uses would break it.
 A null C# rename or preparation first uses the same project check as
 document diagnostics. A loaded project can still reject the position.
 

@@ -5,11 +5,19 @@ use std::fmt::Write as _;
 pub(super) fn edits(result: &Value, queried: &str) -> anyhow::Result<String> {
     let mut text = completeness::warning(&result["completeness"], queried);
     let rejected = result["rejected"] == true;
-    text.push_str(if rejected {
-        "rename rejected: no rename is available at this position"
+    if let Some(file) = result["dependency_file"].as_str() {
+        write!(
+            text,
+            "rename rejected: it would change the installed dependency {}, so the name belongs to that library",
+            escaped(file)
+        )?;
     } else {
-        "edit preview"
-    });
+        text.push_str(if rejected {
+            "rename rejected: no rename is available at this position"
+        } else {
+            "edit preview"
+        });
+    }
     if let Some(server) = result["server"].as_str() {
         write!(text, "\nserver: {}", escaped(server))?;
     }

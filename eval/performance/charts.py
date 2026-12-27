@@ -8,8 +8,8 @@ from collections import defaultdict
 from pathlib import Path
 
 THEMES = {
-    "light": {"surface": "#ffffff", "ink": "#191919", "soft": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2", "one": "#257de0"},
-    "dark": {"surface": "#191919", "ink": "#efefef", "soft": "#9c9c9c", "grid": "#303030", "axis": "#474747", "one": "#338ced"},
+    "light": {"surface": "#ffffff", "ink": "#191919", "soft": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2", "one": "#0E847C"},
+    "dark": {"surface": "#10171f", "ink": "#efefef", "soft": "#93a0aa", "grid": "#222d38", "axis": "#3a4a58", "one": "#2FB8AC"},
 }
 FONT = 'font-family="system-ui, -apple-system, Segoe UI, sans-serif"'
 WIDTH = 840

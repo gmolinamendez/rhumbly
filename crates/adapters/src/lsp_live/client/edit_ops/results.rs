@@ -1,4 +1,5 @@
 use crate::lsp_live::LspEditPreview;
+use rhumbly_core::RelativePath;
 use serde::Serialize;
 
 /// Outcome of a rename preview request.
@@ -8,6 +9,9 @@ pub struct LspRenamePreview {
     pub unsupported: bool,
     /// The server returned null for preparation or rename, or a rename without changes.
     pub rejected: bool,
+    /// File of an installed dependency that the rename would change. The rename is rejected then.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dependency_file: Option<RelativePath>,
     /// Whether the server finished loading the file's project before it answered.
     /// Absent for servers whose loading Rhumbly does not check per project.
     #[serde(skip_serializing_if = "Option::is_none")]

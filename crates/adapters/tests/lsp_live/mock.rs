@@ -107,7 +107,10 @@ pub(super) fn run_mock_lsp(mode: &str) {
                 if let Some(req_id) = id {
                     let capabilities = if mode == "ws_diag_no_capability" {
                         json!({"hoverProvider": true})
-                    } else if matches!(mode, "rename_version" | "rename_empty") {
+                    } else if matches!(
+                        mode,
+                        "rename_version" | "rename_empty" | "rename_dependency"
+                    ) {
                         json!({"renameProvider": true})
                     } else {
                         json!({
@@ -133,6 +136,26 @@ pub(super) fn run_mock_lsp(mode: &str) {
                     &limits,
                 )
                 .expect("empty rename response");
+            }
+            "textDocument/rename" if mode == "rename_dependency" => {
+                let uri = &msg["params"]["textDocument"]["uri"];
+                let library = uri
+                    .as_str()
+                    .expect("uri")
+                    .replace("src/lib.rs", "node_modules/lib/api.rs");
+                let edit = json!({
+                    "range":{"start":{"line":1,"character":7},"end":{"line":1,"character":13}},
+                    "newText":msg["params"]["newName"]
+                });
+                write_frame(
+                    &mut writer,
+                    &json!({"jsonrpc":"2.0", "id":id, "result":{"documentChanges":[
+                        {"textDocument":{"uri":uri,"version":null},"edits":[edit]},
+                        {"textDocument":{"uri":library,"version":null},"edits":[edit]}
+                    ]}}),
+                    &limits,
+                )
+                .expect("rename into a dependency");
             }
             "textDocument/rename" if mode == "rename_version" => {
                 let uri = &msg["params"]["textDocument"]["uri"];

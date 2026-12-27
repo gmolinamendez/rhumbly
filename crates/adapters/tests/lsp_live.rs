@@ -94,6 +94,7 @@ fn main() -> ExitCode {
     e2e_too_many_notifications_aborts();
     preview::rename_rejects_stale_document_versions();
     preview::rename_without_changes_is_rejected();
+    preview::rename_into_a_dependency_is_rejected();
     typescript_loading::run("");
     phpactor_never_receives_repository_startup_options();
     semantic::navigation_and_symbols();
