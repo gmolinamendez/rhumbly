@@ -62,6 +62,10 @@ cargo test --workspace
 - Adversarial fixtures for overloads, generics, virtual dispatch, DI, aliases, renames, encodings and worktree races.
 - Report what was verified and what was not. Never claim benchmark, accuracy or performance results that were not measured.
 
+## Merging
+
+`main` changes only through a pull request that Jose Pacheco (`@pacheco20222`) approved. Only Jose, or an agent session that he runs and has told to merge, merges it. Every other session stops when the pull request is ready for review. The full workflow, including Windows and evaluation work, is in `CLAUDE.md`, section "Working together".
+
 ## Evaluation rules
 
 - Evaluation is a product subsystem under `eval/`. Version fixtures, scripts, tool versions, hardware and results.

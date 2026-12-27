@@ -9,6 +9,9 @@ use rhumbly_core::{Certainty, RelativePath};
 use std::{fs, path::Path, time::Duration};
 use tempfile::TempDir;
 
+/// A busy CI machine can need far longer than an idle one. The tests end as soon as the server is ready.
+const LOAD_TIMEOUT: Duration = Duration::from_secs(90);
+
 fn approve_on_path(file: &RelativePath, root: &Path) -> Option<ServerTrust> {
     LspServerPreset::for_path(file)
         .approve(None, Vec::new(), root)
@@ -52,7 +55,7 @@ fn real_rust_analyzer_hover_symbols_definition_and_diagnostics() {
     };
 
     let mut config = LspClientConfig::new("rust");
-    config.limits.request_timeout = Duration::from_secs(20);
+    config.limits.request_timeout = LOAD_TIMEOUT;
     let mut client = LiveLspClient::spawn(config, &trust, root).expect("spawn rust-analyzer");
     assert!(client.is_alive());
     client
@@ -63,7 +66,7 @@ fn real_rust_analyzer_hover_symbols_definition_and_diagnostics() {
 
     // rust-analyzer loads Cargo metadata asynchronously after `initialized` and may
     // return `ContentModified` (-32801) or empty hover while indexing finishes.
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + LOAD_TIMEOUT;
     let hover = loop {
         match client.hover(&lib_rel, call_offset) {
             Ok(res) if res.hover.is_some() => break res.hover.expect("checked some"),
@@ -75,7 +78,7 @@ fn real_rust_analyzer_hover_symbols_definition_and_diagnostics() {
         }
         assert!(
             std::time::Instant::now() < deadline,
-            "rust-analyzer did not become ready within 20s"
+            "rust-analyzer did not become ready within {LOAD_TIMEOUT:?}"
         );
         std::thread::sleep(Duration::from_millis(200));
     };
@@ -178,7 +181,7 @@ fn real_gopls_definition_references_hover_symbols_and_diagnostics() {
     };
 
     let mut config = LspClientConfig::new("go");
-    config.limits.request_timeout = Duration::from_secs(20);
+    config.limits.request_timeout = LOAD_TIMEOUT;
     let mut client = LiveLspClient::spawn(config, &trust, root).expect("spawn gopls");
     assert!(client.is_alive());
     client
