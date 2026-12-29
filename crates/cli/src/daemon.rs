@@ -74,6 +74,7 @@ impl StartArgs {
             Some(socket) => socket,
             None => default_socket(&workspace.index_dir())?,
         };
+        let default_token = self.token_file.is_none();
         let token_file = self.token_file.unwrap_or_else(|| {
             let mut path = socket.clone().into_os_string();
             path.push(".token");
@@ -88,6 +89,9 @@ impl StartArgs {
         let mut handle = DaemonServer::start(config)?;
         let flag = Arc::clone(handle.shutdown_flag());
         ctrlc::set_handler(move || flag.store(true, Ordering::Release))?;
+        if default_token {
+            remove_previous_token(&token_file)?;
+        }
         write_new_token(&token_file, handle.token().as_str())?;
         eprintln!(
             "daemon: started  socket {}  token file {}",
@@ -97,6 +101,23 @@ impl StartArgs {
         handle.wait()?;
         Ok(())
     }
+}
+
+/// The default token file is out of sight in the user profile on Windows, so a new daemon replaces
+/// the previous one's. This daemon holds the endpoint lock, so no other one is using it.
+#[cfg(windows)]
+fn remove_previous_token(path: &Path) -> anyhow::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(error).with_context(|| format!("remove previous token file {path:?}"))
+        }
+        _ => Ok(()),
+    }
+}
+
+#[cfg(unix)]
+fn remove_previous_token(_path: &Path) -> anyhow::Result<()> {
+    Ok(())
 }
 
 fn default_socket(index_dir: &Path) -> anyhow::Result<PathBuf> {
@@ -116,7 +137,7 @@ fn default_socket(index_dir: &Path) -> anyhow::Result<PathBuf> {
             });
         }
     }
-    Ok(index_dir.join("daemon/socket"))
+    Ok(rhumbly_daemon::default_socket_path(index_dir)?)
 }
 
 impl ConnectionArgs {
@@ -204,9 +225,8 @@ pub(super) fn write_new_token(path: &Path, token: &str) -> anyhow::Result<()> {
         }
         Ok(())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        let _ = (path, token);
-        anyhow::bail!("owner-only token files are unsupported on this platform");
+        Ok(rhumbly_daemon::write_new_token_file(path, token)?)
     }
 }

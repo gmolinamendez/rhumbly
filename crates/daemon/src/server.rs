@@ -21,6 +21,10 @@ use std::{
 
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const BUSY_REJECT_TIMEOUT: Duration = Duration::from_millis(150);
+/// Shorter for a busy rejection, which runs on the accept thread.
+const BUSY_DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(50);
+const DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(200);
+const DRAIN_DEADLINE: Duration = Duration::from_secs(2);
 
 /// Local warm daemon serving authenticated JSONL requests over OS-protected IPC.
 pub struct DaemonServer;
@@ -244,6 +248,7 @@ fn reject_busy(mut stream: Stream, max_frame_bytes: usize) {
         "daemon busy: max concurrent requests reached",
     );
     let _ = write_frame(&mut stream, &resp, max_frame_bytes);
+    stream.finish_rejected(BUSY_DRAIN_IDLE_TIMEOUT, BUSY_REJECT_TIMEOUT);
 }
 
 fn handle_connection(stream: Stream, shared: &SharedState) {
@@ -290,6 +295,7 @@ fn handle_connection(stream: Stream, shared: &SharedState) {
                     ),
                 );
                 let _ = write_frame(&mut writer, &err, shared.config.max_frame_bytes);
+                writer.finish_rejected(DRAIN_IDLE_TIMEOUT, DRAIN_DEADLINE);
                 break;
             }
             Ok(FrameRead::Line) => {

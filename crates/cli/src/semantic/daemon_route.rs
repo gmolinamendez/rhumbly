@@ -94,7 +94,7 @@ mod tests {
         fs::create_dir_all(&repo_b).expect("mkdir b");
 
         let ws_b = rhumbly_workspace::discover(&repo_b).expect("ws b");
-        let socket_in_b = ws_b.index_dir().join("daemon/socket");
+        let socket_in_b = rhumbly_daemon::default_socket_path(&ws_b.index_dir()).expect("socket");
         let mut token_os = socket_in_b.clone().into_os_string();
         token_os.push(".token");
         let token_in_b = PathBuf::from(token_os);
@@ -117,5 +117,9 @@ mod tests {
 
         handle.shutdown().expect("shutdown");
         let _ = fs::remove_file(&token_in_b);
+        if cfg!(windows) {
+            let state = socket_in_b.parent().expect("parent");
+            let _ = fs::remove_dir_all(state);
+        }
     }
 }
