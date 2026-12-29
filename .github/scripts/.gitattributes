@@ -1,0 +1,3 @@
+# cmd needs CRLF to find labels, bash fails on CR.
+*.cmd text eol=crlf
+*.sh text eol=lf
