@@ -76,6 +76,26 @@ fn command_uses_synthetic_homes_and_language_hardening() -> Result<(), Box<dyn s
     Ok(())
 }
 
+// Ownership and ACL checks need `unsafe` code on Windows, so no directory is trusted there.
+#[cfg(windows)]
+#[test]
+fn dotnet_root_is_never_trusted() -> Result<(), Box<dyn std::error::Error>> {
+    let root = tempfile::tempdir()?;
+    let outside = tempfile::tempdir()?;
+    let workspace = discover(root.path())?;
+    let paths = ToolPaths::new(&workspace, None);
+    let inside = root.path().join("dotnet");
+    std::fs::create_dir(&inside)?;
+
+    for candidate in [outside.path(), inside.as_path()] {
+        let (dotnet_root, path) = paths.dotnet_path(Some(candidate));
+        assert_eq!(dotnet_root, None);
+        assert_eq!(path, paths.joined_path());
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 #[test]
 fn dotnet_root_leads_path_only_when_trusted_and_outside_the_workspace()
 -> Result<(), Box<dyn std::error::Error>> {
