@@ -1,6 +1,7 @@
 //! Explicit trust gate and isolated process builder for live language servers.
 
 use crate::lsp_live::{LspLiveError, preset::resolve_program};
+use rhumbly_core::simplified;
 use std::{
     env,
     ffi::OsStr,
@@ -83,14 +84,14 @@ pub fn build_command(trust: &ServerTrust, canonical_root: &Path) -> Result<Comma
             .unwrap_or_default(),
         &resolved.executable,
     );
-    let mut cmd = Command::new(&resolved.executable);
+    let mut cmd = Command::new(simplified(&resolved.executable));
     #[cfg(unix)]
     if let Some(arg0) = &resolved.arg0 {
         use std::os::unix::process::CommandExt;
         cmd.arg0(arg0);
     }
     cmd.args(args)
-        .current_dir(canonical_root)
+        .current_dir(simplified(canonical_root))
         .env_clear()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -147,7 +148,7 @@ fn configure_rustup(
         ));
     }
     if let Some(home) = home {
-        cmd.env("RUSTUP_HOME", home);
+        cmd.env("RUSTUP_HOME", simplified(&home));
     } else {
         cmd.env_remove("RUSTUP_HOME");
     }

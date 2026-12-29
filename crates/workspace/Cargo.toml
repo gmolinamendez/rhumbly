@@ -9,7 +9,7 @@ publish.workspace = true
 [dependencies]
 rhumbly-core = { version = "0.1.0", path = "../core" }
 blake3 = "=1.8.9"
-gix = { version = "=0.91.0", default-features = false, features = ["blob-diff", "revision", "sha1", "sha256"] }
+gix = { version = "=0.91.0", default-features = false, features = ["attributes", "blob-diff", "revision", "sha1", "sha256"] }
 gix-config = "=0.63.0"
 ignore = "=0.4.35"
 serde = { version = "=1.0.230", features = ["derive"] }

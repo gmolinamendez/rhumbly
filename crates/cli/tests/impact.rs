@@ -14,6 +14,8 @@ mod base_inputs;
 mod changes;
 #[path = "impact/contracts.rs"]
 mod contracts;
+#[path = "impact/line_endings.rs"]
+mod line_endings;
 #[path = "impact/output.rs"]
 mod output;
 #[path = "impact/test_detection.rs"]

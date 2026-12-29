@@ -70,7 +70,7 @@ pub enum RegistryError {
     #[error("workspace discovery failed for candidate root")]
     Workspace(#[from] WorkspaceError),
     /// Filesystem I/O failed.
-    #[error("could not access registry path {path:?}")]
+    #[error("could not access registry path {:?}", rhumbly_core::simplified(path))]
     Io {
         /// Path involved in the failure.
         path: PathBuf,
@@ -79,7 +79,7 @@ pub enum RegistryError {
         source: std_io::Error,
     },
     /// Registry JSON was malformed or contained unknown fields.
-    #[error("invalid registry JSON in {path:?}")]
+    #[error("invalid registry JSON in {:?}", rhumbly_core::simplified(path))]
     InvalidJson {
         /// Path to the registry file.
         path: PathBuf,
@@ -91,16 +91,19 @@ pub enum RegistryError {
     #[error("unsupported registry schema version {0}; expected {REGISTRY_SCHEMA_VERSION}")]
     UnsupportedSchemaVersion(u32),
     /// A symlinked registry file or repository root was rejected.
-    #[error("symlinked path is not allowed: {0:?}")]
+    #[error("symlinked path is not allowed: {:?}", rhumbly_core::simplified(.0))]
     SymlinkNotAllowed(PathBuf),
     /// The candidate root is not a directory.
-    #[error("path is not a directory: {0:?}")]
+    #[error("path is not a directory: {:?}", rhumbly_core::simplified(.0))]
     NotDirectory(PathBuf),
     /// The registry path is not a regular file.
-    #[error("path is not a regular file: {0:?}")]
+    #[error("path is not a regular file: {:?}", rhumbly_core::simplified(.0))]
     NotRegularFile(PathBuf),
     /// The registry file exceeds [`MAX_REGISTRY_FILE_BYTES`].
-    #[error("registry file {path:?} exceeds maximum size of {max_bytes} bytes")]
+    #[error(
+        "registry file {:?} exceeds maximum size of {max_bytes} bytes",
+        rhumbly_core::simplified(path)
+    )]
     FileTooLarge {
         /// Path to the oversized file.
         path: PathBuf,
@@ -120,7 +123,7 @@ pub enum RegistryError {
     #[error("repository identifier {0:?} is not registered")]
     RepoNotFound(RepoId),
     /// A persisted repository entry had an invalid root path.
-    #[error("invalid registered repository root {0:?}")]
+    #[error("invalid registered repository root {:?}", rhumbly_core::simplified(.0))]
     InvalidRegisteredRoot(PathBuf),
     /// A repository label violated formatting or length bounds.
     #[error("invalid repository label")]

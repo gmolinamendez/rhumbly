@@ -1,6 +1,6 @@
 use super::{
-    BaseTree, GitReadError, Workspace, git_workspace, open_regular_file, path_presence,
-    read_worktree_index,
+    BaseTree, GitReadError, Workspace, WorktreeComparer, WorktreeContent, git_workspace,
+    open_regular_file, path_presence, read_worktree_index,
 };
 use crate::{PathPresence, WalkLimits, walk::walk_scoped};
 use gix::{
@@ -9,7 +9,6 @@ use gix::{
         entry::{Stat, stat},
         fs::Metadata,
     },
-    object::Kind,
 };
 use rhumbly_core::RelativePath;
 use std::{collections::BTreeMap, fs::File, io::Read};
@@ -105,6 +104,7 @@ fn status_with_budget(
     let mut statuses = BTreeMap::new();
     let mut notes = Vec::new();
     let mut hashed_bytes = 0_u64;
+    let mut comparer = WorktreeComparer::new(&repository);
     for (path, entry) in &indexed {
         let staged = head.get(path) != Some(&entry.id);
         let opened = match worktree.get(path) {
@@ -130,12 +130,8 @@ fn status_with_budget(
                 if bytes.len() as u64 > limits.max_file_bytes {
                     (true, Some("file grew beyond per-file hashing limit"))
                 } else {
-                    (
-                        gix::objs::compute_hash(repository.object_hash(), Kind::Blob, &bytes)
-                            .map_err(GitReadError::Object)?
-                            != entry.id,
-                        None,
-                    )
+                    let content = comparer.compare(path, entry.id, &bytes)?;
+                    (content != WorktreeContent::Unchanged, None)
                 }
             }
             None => (

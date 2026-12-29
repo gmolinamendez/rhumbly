@@ -1,4 +1,4 @@
-use rhumbly_core::Language;
+use rhumbly_core::{Language, simplified};
 use std::{
     env,
     ffi::OsStr,
@@ -23,6 +23,8 @@ pub(super) fn command(
     language: Language,
     paths: &ToolPaths<'_>,
 ) -> Command {
+    // Indexers and their runtimes do not accept verbatim Windows paths.
+    let (executable, root, cache) = (simplified(executable), simplified(root), simplified(cache));
     let mut command = Command::new(executable);
     command.env_clear().current_dir(root);
     command
@@ -53,7 +55,9 @@ fn dotnet(command: &mut Command, paths: &ToolPaths<'_>) {
     let requested = env::var_os("DOTNET_ROOT").map(PathBuf::from);
     let (root, path) = paths.dotnet_path(requested.as_deref());
     if let Some(root) = root {
-        command.env("DOTNET_ROOT", root).env("PATH", path);
+        command
+            .env("DOTNET_ROOT", simplified(&root))
+            .env("PATH", path);
     }
 }
 
@@ -64,7 +68,7 @@ fn rust(command: &mut Command, executable: &Path, paths: &ToolPaths<'_>) {
         .and_then(|path| path.canonicalize().ok())
         .filter(|path| paths.outside(path));
     if let Some(rustup) = &rustup_home {
-        command.env("RUSTUP_HOME", rustup);
+        command.env("RUSTUP_HOME", simplified(rustup));
     }
     if let Some(toolchain) = pinned_toolchain(paths.workspace_root(), rustup_home.as_deref()) {
         command.env("RUSTUP_TOOLCHAIN", toolchain);

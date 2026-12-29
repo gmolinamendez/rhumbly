@@ -3,6 +3,7 @@
 
 mod extraction;
 mod extraction_counts;
+mod paths;
 mod receiver_path;
 mod references;
 mod symbols;
@@ -15,6 +16,9 @@ pub use extraction::{
     UnknownLanguage, language_for_path, rust_impl_name,
 };
 pub use extraction_counts::ExtractionCounts;
+pub use paths::{
+    serialize_simplified, serialize_simplified_option, simplified, without_verbatim_prefix,
+};
 pub use receiver_path::{
     GLOBAL_MARKER, MAX_PATH_MEMBERS, MAX_TYPE_ARITY, PathHead, PathMember, ReceiverPath,
     awaited_value_type, split_arity, split_global, valid_class_name, valid_type_hint,

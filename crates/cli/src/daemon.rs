@@ -1,4 +1,4 @@
-use crate::output::{Output, escaped};
+use crate::output::{Output, escaped, escaped_path};
 use anyhow::Context as _;
 use rhumbly_daemon::{DaemonClient, DaemonConfig, DaemonServer, ResponsePayload, SessionToken};
 use std::{
@@ -91,8 +91,8 @@ impl StartArgs {
         write_new_token(&token_file, handle.token().as_str())?;
         eprintln!(
             "daemon: started  socket {}  token file {}",
-            escaped(&handle.socket_path().to_string_lossy()),
-            escaped(&token_file.to_string_lossy())
+            escaped_path(handle.socket_path()),
+            escaped_path(&token_file)
         );
         handle.wait()?;
         Ok(())
@@ -103,11 +103,17 @@ fn default_socket(index_dir: &Path) -> anyhow::Result<PathBuf> {
     match std::fs::symlink_metadata(index_dir) {
         Ok(metadata) => anyhow::ensure!(
             metadata.is_dir(),
-            "invalid workspace index directory {index_dir:?}"
+            "invalid workspace index directory {:?}",
+            rhumbly_core::simplified(index_dir)
         ),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => {
-            return Err(error).with_context(|| format!("inspect index directory {index_dir:?}"));
+            return Err(error).with_context(|| {
+                format!(
+                    "inspect index directory {:?}",
+                    rhumbly_core::simplified(index_dir)
+                )
+            });
         }
     }
     Ok(index_dir.join("daemon/socket"))
@@ -116,8 +122,12 @@ fn default_socket(index_dir: &Path) -> anyhow::Result<PathBuf> {
 impl ConnectionArgs {
     fn connect(&self) -> anyhow::Result<DaemonClient> {
         let token = SessionToken::read_from_file(&self.token_file)?;
-        DaemonClient::connect(&self.socket, token.as_str())
-            .with_context(|| format!("could not connect to daemon socket {:?}", self.socket))
+        DaemonClient::connect(&self.socket, token.as_str()).with_context(|| {
+            format!(
+                "could not connect to daemon socket {:?}",
+                rhumbly_core::simplified(&self.socket)
+            )
+        })
     }
 
     fn status(&self, output: &mut Output<impl Write>) -> anyhow::Result<()> {
@@ -160,26 +170,37 @@ pub(super) fn write_new_token(path: &Path, token: &str) -> anyhow::Result<()> {
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let parent_meta = fs::symlink_metadata(parent)
-            .with_context(|| format!("inspect token parent directory {parent:?}"))?;
+        let parent_meta = fs::symlink_metadata(parent).with_context(|| {
+            format!(
+                "inspect token parent directory {:?}",
+                rhumbly_core::simplified(parent)
+            )
+        })?;
         if parent_meta.file_type().is_symlink() || !parent_meta.is_dir() {
-            anyhow::bail!("token parent directory {parent:?} must be a real directory");
+            anyhow::bail!(
+                "token parent directory {:?} must be a real directory",
+                rhumbly_core::simplified(parent)
+            );
         }
         if parent_meta.permissions().mode() & 0o077 != 0 {
-            anyhow::bail!("token parent directory {parent:?} must be owner-only (0700)");
+            anyhow::bail!(
+                "token parent directory {:?} must be owner-only (0700)",
+                rhumbly_core::simplified(parent)
+            );
         }
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .open(path)
-            .with_context(|| format!("create token file {path:?}"))?;
+            .with_context(|| format!("create token file {:?}", rhumbly_core::simplified(path)))?;
         if let Err(err) = file
             .set_permissions(Permissions::from_mode(0o600))
             .and_then(|()| file.write_all(token.as_bytes()))
         {
             let _ = fs::remove_file(path);
-            return Err(err).with_context(|| format!("write token file {path:?}"));
+            return Err(err)
+                .with_context(|| format!("write token file {:?}", rhumbly_core::simplified(path)));
         }
         Ok(())
     }

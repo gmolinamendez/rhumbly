@@ -216,7 +216,11 @@ pub(super) fn external_target_mode_gating_and_read_only_grounding() {
     assert!(ext_sym.location.path.is_none());
     assert_eq!(
         ext_sym.location.external_path.as_deref(),
-        Some(outside_canon.to_string_lossy().as_ref())
+        Some(
+            rhumbly_core::simplified(&outside_canon)
+                .to_string_lossy()
+                .as_ref()
+        )
     );
     let ext_json = serde_json::to_value(ext_sym).expect("serialize external");
     assert_eq!(ext_json["external"], true);

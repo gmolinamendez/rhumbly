@@ -36,7 +36,9 @@ impl Status {
 pub struct LanguageReport {
     pub language: &'static str,
     pub tool: &'static str,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified_option")]
     pub executable: Option<PathBuf>,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified_option")]
     pub setup_executable: Option<PathBuf>,
     pub version: Option<String>,
     pub status: Status,

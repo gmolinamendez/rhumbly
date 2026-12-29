@@ -1,5 +1,5 @@
 use super::LspClientConfig;
-use rhumbly_core::RelativePath;
+use rhumbly_core::{RelativePath, simplified};
 use rhumbly_workspace::{LspSettingsError, open_regular_file};
 use serde_json::{Value, json};
 use std::{
@@ -19,7 +19,7 @@ pub(super) fn validate_workspace_options(
             let path = value
                 .as_str()
                 .and_then(|path| external_server_path(Path::new(path), root));
-            let Some(path) = path.as_deref().and_then(Path::to_str) else {
+            let Some(path) = path.as_deref().and_then(|path| simplified(path).to_str()) else {
                 return Err(LspSettingsError::Invalid(
                     "tsserver.path and tsserver.fallbackPath must be absolute paths to regular files outside the workspace",
                 ));
@@ -75,7 +75,7 @@ pub(super) fn apply_fallback(config: &mut LspClientConfig, root: &Path, executab
     .into_iter()
     .find_map(|candidate| {
         let path = external_server_path(&candidate, root)?;
-        path.to_str().map(str::to_owned)
+        simplified(&path).to_str().map(str::to_owned)
     }) else {
         return;
     };
@@ -113,7 +113,10 @@ mod tests {
         assert!(validate_workspace_options(&mut options, &root).is_err());
         let mut options = json!({"tsserver": {"path": external}});
         validate_workspace_options(&mut options, &root)?;
-        assert_eq!(options, json!({"tsserver": {"path": external}}));
+        assert_eq!(
+            options,
+            json!({"tsserver": {"path": simplified(&external)}})
+        );
         Ok(())
     }
 
@@ -132,7 +135,8 @@ mod tests {
             fs::write(&script, "")?;
             let mut config = LspClientConfig::new("typescript");
             apply_fallback(&mut config, &root, &bin.join("typescript-language-server"));
-            let expected = (directory != &root).then(|| json!({"tsserver": {"path": script}}));
+            let expected =
+                (directory != &root).then(|| json!({"tsserver": {"path": simplified(&script)}}));
             assert_eq!(config.initialization_options, expected);
         }
         Ok(())
