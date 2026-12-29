@@ -94,6 +94,10 @@ impl<'repo> WorktreeComparer<'repo> {
         let Some(converted) = convert(bytes, conversion, None)? else {
             return Ok(WorktreeContent::Modified);
         };
+        // Git keeps CRLF at an `auto` path whose indexed content already has it.
+        if conversion == Conversion::Auto && self.index_keeps_crlf(path, stored, bytes)? {
+            return Ok(WorktreeContent::Modified);
+        }
         if self.hash(&converted)? == stored {
             return Ok(WorktreeContent::Unchanged);
         }
@@ -101,12 +105,6 @@ impl<'repo> WorktreeComparer<'repo> {
         if self
             .blob(stored)?
             .is_none_or(|blob| blob.contains_str("\r\n"))
-        {
-            return Ok(WorktreeContent::Modified);
-        }
-        if conversion == Conversion::Auto
-            && let Some(indexed) = self.indexed_blob(path)?
-            && convert(bytes, conversion, Some(&indexed))?.is_none()
         {
             return Ok(WorktreeContent::Modified);
         }
@@ -123,16 +121,24 @@ impl<'repo> WorktreeComparer<'repo> {
         read_blob(self.repository, id, WalkLimits::default().max_file_bytes)
     }
 
-    fn indexed_blob(&mut self, path: &RelativePath) -> Result<Option<Vec<u8>>, GitReadError> {
-        let id = self
+    /// Whether the indexed blob has CRLF, when it is not the blob being compared.
+    /// A converted file that matches `stored` itself proves that `stored` has none.
+    fn index_keeps_crlf(
+        &mut self,
+        path: &RelativePath,
+        stored: BlobId,
+        bytes: &[u8],
+    ) -> Result<bool, GitReadError> {
+        let indexed = self
             .rules()?
             .index
             .entry_by_path(path.as_str().into())
-            .map(|entry| entry.id);
-        match id {
-            Some(id) => self.blob(id),
-            None => Ok(None),
-        }
+            .map(|entry| entry.id)
+            .filter(|&id| id != stored);
+        let Some(indexed) = indexed.map(|id| self.blob(id)).transpose()?.flatten() else {
+            return Ok(false);
+        };
+        Ok(convert(bytes, Conversion::Auto, Some(&indexed))?.is_none())
     }
 
     fn rules(&mut self) -> Result<&mut Rules<'repo>, GitReadError> {

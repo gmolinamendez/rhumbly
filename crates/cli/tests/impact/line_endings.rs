@@ -129,3 +129,29 @@ fn external_clean_filters_never_run() {
 
     assert!(!fs::exists(marker).expect("probe marker"));
 }
+
+#[test]
+fn a_commit_that_changed_line_endings_is_still_reported() {
+    let repo = repo(&[("main.rs", SOURCE)]);
+    write(repo.path(), "main.rs", crlf(SOURCE));
+    git(repo.path(), &["commit", "-qam", "store CRLF"]);
+    git(repo.path(), &["config", "core.autocrlf", "true"]);
+
+    let since_lf = report(repo.path(), &["--base", "HEAD~1"]);
+    assert_eq!(changed_paths(&since_lf), ["main.rs"]);
+    assert_eq!(changed_paths(&report(repo.path(), &[])), Vec::<&str>::new());
+}
+
+#[test]
+fn a_multiline_signature_string_keeps_its_contract_in_a_crlf_checkout() {
+    let source = "<?php\nfunction greet(string $text = 'one\ntwo'): int {\n    return 1;\n}\n";
+    let repo = crlf_checkout(&[("greet.php", source)]);
+    let edited = crlf(source).replace("return 1", "return 2");
+    write(repo.path(), "greet.php", edited);
+
+    let impact = report(repo.path(), &[]);
+
+    let symbols = entries(&impact, "changed_symbols");
+    assert_eq!(symbols.len(), 1, "{impact}");
+    assert_eq!(symbols[0]["contract_change"], "body_only");
+}
