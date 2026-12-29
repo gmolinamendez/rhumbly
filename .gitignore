@@ -28,3 +28,6 @@ rustc-ice-*.txt
 
 # Generated evaluation queries (rhumbly eval truth build)
 eval/queries/dev-generated/
+
+# codebase-memory MCP local index
+.codebase-memory/
