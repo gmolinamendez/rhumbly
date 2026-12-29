@@ -376,6 +376,7 @@ fn a_silent_or_dropped_connection_does_not_stop_the_daemon() {
     let runtime = runtime_dir().expect("runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/drop.sock"));
     cfg.request_timeout = Duration::from_millis(100);
+    cfg.max_concurrent_requests = 1;
     let handle = DaemonServer::start(cfg).expect("start");
 
     for _ in 0..20 {

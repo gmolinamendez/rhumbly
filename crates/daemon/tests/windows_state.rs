@@ -8,7 +8,7 @@ mod support;
 use rhumbly_daemon::{
     DaemonClient, DaemonConfig, DaemonError, DaemonServer, SessionToken, default_socket_path,
 };
-use std::{fs, path::PathBuf};
+use std::{fs, net::TcpListener, path::PathBuf};
 use support::runtime_dir;
 use tempfile::tempdir;
 
@@ -76,4 +76,20 @@ fn the_default_socket_is_per_workspace_and_inside_the_profile() {
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA"));
     assert!(first.starts_with(&local), "{first:?}");
     assert_ne!(first, second);
+}
+
+#[test]
+fn an_impostor_on_the_port_of_a_dead_daemon_is_not_contacted() {
+    let runtime = runtime_dir().expect("runtime");
+    let socket = runtime.path().join("crashed.sock");
+    let impostor = TcpListener::bind("127.0.0.1:0").expect("bind");
+    impostor.set_nonblocking(true).expect("nonblocking");
+    let address = impostor.local_addr().expect("address").to_string();
+    fs::write(&socket, address).expect("write");
+
+    assert!(DaemonClient::connect(&socket, "token").is_err());
+    // A lock file that nobody holds is what a crashed daemon leaves.
+    fs::write(runtime.path().join("crashed.sock.lock"), "").expect("write");
+    assert!(DaemonClient::connect(&socket, "token").is_err());
+    assert!(impostor.accept().is_err(), "the impostor got a connection");
 }

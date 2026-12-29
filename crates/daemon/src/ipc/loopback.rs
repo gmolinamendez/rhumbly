@@ -1,7 +1,7 @@
 use super::Stream;
 use crate::{DaemonError, auth::ensure_secure_parent, platform};
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{self, File, OpenOptions, TryLockError},
     io::{self, Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
@@ -12,6 +12,8 @@ use std::{
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(500);
 /// Longer than any loopback socket address.
 const MAX_ADDRESS_FILE: u64 = 128;
+const LOCK_ATTEMPTS: u32 = 10;
+const LOCK_RETRY: Duration = Duration::from_millis(10);
 
 pub(super) struct LoopbackEndpoint {
     listener: TcpListener,
@@ -83,9 +85,7 @@ pub(super) fn bind(addr_file: &Path) -> Result<LoopbackEndpoint, DaemonError> {
 
 /// Takes `<socket>.lock`, which stays on disk so that every daemon locks the same file.
 fn lock_endpoint(addr_file: &Path) -> Result<File, DaemonError> {
-    let mut path = addr_file.as_os_str().to_owned();
-    path.push(".lock");
-    let path = PathBuf::from(path);
+    let path = lock_path(addr_file);
     let file = OpenOptions::new()
         .read(true)
         .write(true)
@@ -93,10 +93,41 @@ fn lock_endpoint(addr_file: &Path) -> Result<File, DaemonError> {
         .truncate(false)
         .open(&path)
         .map_err(|source| DaemonError::io(&path, source))?;
-    file.try_lock().map_err(|_| {
-        DaemonError::unsafe_path(addr_file, "socket is already in use by an active daemon")
-    })?;
-    Ok(file)
+    // A client probing for a live daemon holds a shared lock for a moment, so try a few times.
+    for _ in 0..LOCK_ATTEMPTS {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(TryLockError::WouldBlock) => std::thread::sleep(LOCK_RETRY),
+            Err(TryLockError::Error(source)) => return Err(DaemonError::io(&path, source)),
+        }
+    }
+    Err(DaemonError::unsafe_path(
+        addr_file,
+        "socket is already in use by an active daemon",
+    ))
+}
+
+fn lock_path(addr_file: &Path) -> PathBuf {
+    let mut path = addr_file.as_os_str().to_owned();
+    path.push(".lock");
+    path.into()
+}
+
+/// Fails unless a daemon holds the endpoint lock. After a crash the address file stays, and any
+/// local process could take over its port and answer in the daemon's place.
+fn require_live_daemon(addr_file: &Path) -> Result<(), DaemonError> {
+    let not_running = || DaemonError::Ipc(io::ErrorKind::ConnectionRefused.into());
+    let path = lock_path(addr_file);
+    let file = match File::open(&path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Err(not_running()),
+        Err(error) => return Err(DaemonError::io(&path, error)),
+    };
+    match file.try_lock_shared() {
+        Ok(()) => Err(not_running()),
+        Err(TryLockError::WouldBlock) => Ok(()),
+        Err(TryLockError::Error(source)) => Err(DaemonError::io(&path, source)),
+    }
 }
 
 /// Removes what a dead daemon left behind, and nothing else.
@@ -152,6 +183,7 @@ pub(super) fn connect(addr_file: &Path) -> Result<Stream, DaemonError> {
             ));
         }
     }
+    require_live_daemon(addr_file)?;
     let addr: SocketAddr = read_address_file(addr_file)?
         .parse()
         .map_err(|err| DaemonError::Protocol(format!("invalid loopback address: {err}")))?;
