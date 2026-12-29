@@ -100,8 +100,8 @@ impl<W: Write> Output<W> {
             },
             format_args!(
                 "init: {kind}  {}  index {}",
-                escaped(&report.workspace_root.to_string_lossy()),
-                escaped(&report.index_db.to_string_lossy())
+                escaped_path(&report.workspace_root),
+                escaped_path(&report.index_db)
             ),
         )
     }
@@ -223,6 +223,11 @@ pub(super) fn coverage_header(
 /// Backslashes are deliberately left as-is so code snippets stay readable. A literal `\u{1b}`
 /// in source is therefore indistinguishable from an escaped ESC in compact output; use
 /// `--format json` when exact bytes matter.
+/// [`escaped`] for a path, in the form that users and other programs expect.
+pub(crate) fn escaped_path(path: &Path) -> String {
+    escaped(&rhumbly_core::simplified(path).to_string_lossy())
+}
+
 pub(super) fn escaped(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
@@ -270,10 +275,12 @@ struct Envelope<'a, T> {
 
 #[derive(Serialize)]
 struct InitFields<'a> {
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     workspace_root: &'a Path,
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     is_linked_worktree: Option<bool>,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     index_db: &'a Path,
 }
 

@@ -55,14 +55,17 @@ pub enum LspSettingsError {
     #[error("invalid .rhumbly/config.toml: {0}")]
     Invalid(&'static str),
     /// The user-level semantic configuration could not be read.
-    #[error("could not read user Rhumbly config {path:?}")]
+    #[error(
+        "could not read user Rhumbly config {:?}",
+        rhumbly_core::simplified(path)
+    )]
     UserConfigIo {
         path: PathBuf,
         #[source]
         source: io::Error,
     },
     /// The user-level semantic configuration is malformed or oversized.
-    #[error("invalid user Rhumbly config {0:?}")]
+    #[error("invalid user Rhumbly config {:?}", rhumbly_core::simplified(.0))]
     InvalidUserConfig(PathBuf),
 }
 

@@ -37,6 +37,7 @@ impl FetchStatus {
 pub struct FetchRecord {
     pub id: String,
     pub status: FetchStatus,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     pub path: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,

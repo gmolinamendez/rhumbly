@@ -4,7 +4,7 @@
 //! code of the library still uses it. No part of the rename is safe to apply.
 
 use crate::lsp_live::uri::decode_file_uri;
-use rhumbly_core::RelativePath;
+use rhumbly_core::{RelativePath, without_verbatim_prefix};
 use serde_json::Value;
 use std::path::{Component, Path};
 
@@ -31,7 +31,7 @@ pub(super) fn first_changed_file(
         .flat_map(|changes| changes.keys().map(String::as_str));
     documents.chain(changes).find_map(|uri| {
         let path = decode_file_uri(uri).ok()?;
-        let relative = path.strip_prefix(root).ok()?;
+        let relative = path.strip_prefix(without_verbatim_prefix(root)).ok()?;
         in_dependency(root, relative)
             .then(|| RelativePath::new(relative.to_str()?.replace('\\', "/")).ok())
             .flatten()

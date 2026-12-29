@@ -78,7 +78,8 @@ pub(super) fn run_mock_lsp(mode: &str) {
                         );
                     }
                     if let Some(uri) = params.get("rootUri").and_then(Value::as_str)
-                        && let Some(stripped) = uri.strip_prefix("file://")
+                        && let Some(stripped) =
+                            uri.strip_prefix(if cfg!(windows) { "file:///" } else { "file://" })
                     {
                         root_path = Some(std::path::PathBuf::from(stripped));
                     }
@@ -387,6 +388,15 @@ pub(super) fn run_mock_lsp(mode: &str) {
     }
 }
 
+/// A regular file outside the workspace. Windows has no `/etc/passwd`.
+fn system_file_uri(root: &Path) -> String {
+    if cfg!(windows) {
+        file_uri(root.parent().expect("parent"), "outside.rs")
+    } else {
+        "file:///etc/passwd".to_owned()
+    }
+}
+
 fn mock_definition(root: &Path, params: &Value) -> Value {
     let line = params["position"]["line"].as_u64().unwrap_or(0);
     let lib_uri = file_uri(root, "src/lib.rs");
@@ -409,10 +419,10 @@ fn mock_definition(root: &Path, params: &Value) -> Value {
             }
         ]),
         3 => {
-            let escape_uri = format!("file://{}/src/escape.rs", root.display());
+            let escape_uri = file_uri(root, "src/escape.rs");
             json!([
                 {"uri": lib_uri, "range": {"start": {"line": 1, "character": 7}, "end": {"line": 1, "character": 13}}},
-                {"uri": "file:///etc/passwd", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}}},
+                {"uri": system_file_uri(root), "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}}},
                 {"uri": escape_uri, "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}}}
             ])
         }

@@ -13,7 +13,7 @@ use super::{
     external::{GroundedUri, TargetScope, read_grounded_file},
     uri::decode_file_uri,
 };
-use rhumbly_core::{Certainty, RelativePath};
+use rhumbly_core::{Certainty, RelativePath, without_verbatim_prefix};
 use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
@@ -158,7 +158,7 @@ impl Grounder<'_> {
         };
         // External navigation can canonicalize ancestors. Edit previews reject aliases.
         if let GroundedUri::External(path) = &target
-            && decode_file_uri(uri).as_ref().ok() != Some(path)
+            && decode_file_uri(uri).ok().as_deref() != Some(without_verbatim_prefix(path))
         {
             self.reject_edits(edits.len());
             return;

@@ -1,4 +1,4 @@
-use super::{Output, escaped, short_revision};
+use super::{Output, escaped, escaped_path, short_revision};
 use rhumbly_core::{ExtractionCounts, Revision};
 use rhumbly_index::{GenerationId, IndexReport, ScipImportReport, SkipCounts, semantic};
 use serde::Serialize;
@@ -99,10 +99,10 @@ fn append_semantic(line: &mut String, semantic: &semantic::Report) {
             report.occurrences_ingested
         );
         if let Some(path) = &report.executable {
-            let _ = write!(line, "  executable {}", escaped(&path.to_string_lossy()));
+            let _ = write!(line, "  executable {}", escaped_path(path));
         }
         if let Some(path) = &report.setup_executable {
-            let _ = write!(line, "  composer {}", escaped(&path.to_string_lossy()));
+            let _ = write!(line, "  composer {}", escaped_path(path));
         }
         if let Some(version) = &report.version {
             let _ = write!(line, "  version {}", escaped(version));
