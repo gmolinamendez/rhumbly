@@ -169,11 +169,13 @@ fn a_budget_too_small_for_any_result_prints_a_hint() {
 #[test]
 fn compact_output_escapes_control_characters_in_paths_and_snippets() {
     let directory = tempdir().expect("create workspace");
-    fs::write(
-        directory.path().join("we\nird.txt"),
-        "a\t\u{1b}[31m\rneedle\n",
-    )
-    .expect("write source");
+    // Windows forbids U+0000 to U+001F in file names, so it uses a C1 control character there.
+    let (name, escaped_name) = if cfg!(windows) {
+        ("we\u{85}ird.txt", "we\\u{85}ird.txt")
+    } else {
+        ("we\nird.txt", "we\\u{a}ird.txt")
+    };
+    fs::write(directory.path().join(name), "a\t\u{1b}[31m\rneedle\n").expect("write source");
     rhumbly(directory.path(), &["index"]).assert().success();
 
     let result = rhumbly(directory.path(), &["search", "needle", "--mode", "literal"])
@@ -181,7 +183,10 @@ fn compact_output_escapes_control_characters_in_paths_and_snippets() {
         .success();
     let stdout = String::from_utf8(result.get_output().stdout.clone()).expect("utf8");
 
-    assert!(stdout.starts_with("we\\u{a}ird.txt:1:"), "{stdout}");
+    assert!(
+        stdout.starts_with(&format!("{escaped_name}:1:")),
+        "{stdout}"
+    );
     assert!(stdout.contains("a \\u{1b}[31m\\u{d}needle"), "{stdout}");
     assert!(!stdout.contains(['\u{1b}', '\r']));
     assert_eq!(stdout.lines().count(), 2);
