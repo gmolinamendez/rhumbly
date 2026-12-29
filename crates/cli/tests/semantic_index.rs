@@ -35,6 +35,7 @@ fn configure_fake_rust_indexer(repo: &Path, before_output: &str) -> tempfile::Te
 
     let secure_parent = std::env::var_os("RHUMBLY_TEST_SECURE_TOOL_DIR")
         .or_else(|| std::env::var_os("HOME"))
+        .or_else(|| std::env::var_os("USERPROFILE"))
         .expect("set RHUMBLY_TEST_SECURE_TOOL_DIR to a writable directory with secure ancestors");
     let tools = tempfile::Builder::new()
         .prefix(".rhumbly-test-indexer-")
