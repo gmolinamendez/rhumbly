@@ -265,16 +265,17 @@ fn open_options_no_follow() -> fs::OpenOptions {
 fn present<T>(result: io::Result<T>) -> io::Result<Option<T>> {
     match result {
         Ok(value) => Ok(Some(value)),
-        Err(error)
-            if matches!(
-                error.kind(),
-                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-            ) =>
-        {
-            Ok(None)
-        }
+        Err(error) if names_nothing(error.kind()) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// Whether a lookup failed because no file or link can be at that path. Windows rejects a name
+/// it forbids instead of reporting it missing.
+#[must_use]
+pub fn names_nothing(kind: io::ErrorKind) -> bool {
+    matches!(kind, io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)
+        || (cfg!(windows) && kind == io::ErrorKind::InvalidFilename)
 }
 
 /// Returns a file's size and signed nanoseconds since the Unix epoch.
