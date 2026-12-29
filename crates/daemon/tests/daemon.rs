@@ -92,7 +92,8 @@ fn ping_status_index_search_symbol_context_and_strict_staleness() {
     assert!(matches!(
         &pong,
         ResponsePayload::Pong { pid, repo_root, .. }
-        if *pid == std::process::id() && Path::new(repo_root) == handle.repo_root()
+        if *pid == std::process::id()
+            && Path::new(repo_root) == rhumbly_core::simplified(handle.repo_root())
     ));
 
     let before_index = client.status().expect("status");
