@@ -46,6 +46,8 @@ fn unauthorized_and_repo_scope_escape_are_rejected() {
     let missing_token = format!(
         "{{\"schema_version\":{SCHEMA_VERSION},\"request_id\":\"no-tok\",\"command\":{{\"type\":\"ping\"}}}}"
     );
+    // Windows ends a connection after a frame without the token.
+    let mut wrong_client = DaemonClient::connect(handle.socket_path(), "wrong-token").expect("c");
     let unauth_missing = wrong_client
         .send_raw_line(missing_token.as_bytes())
         .expect("missing token");

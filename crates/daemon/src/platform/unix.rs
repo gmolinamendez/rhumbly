@@ -50,3 +50,6 @@ fn verify_owner_only_mode(
 pub(crate) fn default_socket_path(index_dir: &Path) -> Result<PathBuf, DaemonError> {
     Ok(index_dir.join("daemon/socket"))
 }
+
+/// Only the owner can open the socket, so a connection may stay after a frame without the token.
+pub(crate) const CLOSE_UNAUTHENTICATED: bool = false;

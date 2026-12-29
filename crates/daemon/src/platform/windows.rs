@@ -75,3 +75,7 @@ pub fn write_new_token_file(path: &Path, token: &str) -> Result<(), DaemonError>
     }
     Ok(())
 }
+
+/// Any local account can reach the port, so a frame without the token ends its connection, which
+/// would otherwise hold a request slot for as long as frames keep coming.
+pub(crate) const CLOSE_UNAUTHENTICATED: bool = true;

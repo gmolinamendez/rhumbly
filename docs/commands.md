@@ -64,7 +64,9 @@ Windows is not supported yet; this describes the current behavior.
   user, `SYSTEM` and administrators). It does not read or change ACLs, so do not
   use a profile folder that you have shared with other accounts.
 - Other local users can open a connection to the port, but every request needs
-  the session token. Unlike the Unix socket, such connections can occupy the
-  daemon's request slots until they time out.
+  the session token. A connection that sends a frame without it is closed at
+  once, and a silent one after the request timeout (30 seconds). Unlike with
+  the Unix socket, a process that keeps reconnecting can still occupy the
+  daemon's request slots. Commands that find the daemon busy run locally.
 - A new daemon replaces the previous token file at the default path. A path
   given with `--token-file` must be new.

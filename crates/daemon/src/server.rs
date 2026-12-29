@@ -6,6 +6,7 @@ use crate::{
     dispatch::{DispatchContext, dispatch_raw},
     ipc::{Listener, Stream},
     lsp_pool::LspPool,
+    platform,
     wire::{ErrorCode, FrameRead, ResponseEnvelope, read_frame_until, write_frame},
 };
 use std::{
@@ -260,6 +261,7 @@ fn handle_connection(stream: Stream, shared: &SharedState) {
     };
     let mut reader = BufReader::new(stream);
     let mut buf = Vec::new();
+    let mut authenticated = false;
     let ctx = DispatchContext {
         config: &shared.config,
         token: &shared.token,
@@ -299,11 +301,20 @@ fn handle_connection(stream: Stream, shared: &SharedState) {
                 break;
             }
             Ok(FrameRead::Line) => {
-                if buf.iter().all(u8::is_ascii_whitespace) {
+                let blank = buf.iter().all(u8::is_ascii_whitespace);
+                if blank && (authenticated || !platform::CLOSE_UNAUTHENTICATED) {
                     continue;
                 }
-                let resp = dispatch_raw(&ctx, &buf);
+                if blank {
+                    break;
+                }
+                let (resp, presented_token) = dispatch_raw(&ctx, &buf);
+                authenticated |= presented_token;
                 if write_frame(&mut writer, &resp, shared.config.max_frame_bytes).is_err() {
+                    break;
+                }
+                if !presented_token && platform::CLOSE_UNAUTHENTICATED {
+                    writer.finish_rejected(DRAIN_IDLE_TIMEOUT, DRAIN_DEADLINE);
                     break;
                 }
                 if shared.shutdown_flag.load(Ordering::Acquire) {
