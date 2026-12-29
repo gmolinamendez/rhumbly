@@ -3,7 +3,7 @@ use super::{
     source::{MAX_SOURCE_BYTES, SourceCache},
     span_name,
 };
-use rhumbly_core::{ContentHash, RelativePath};
+use rhumbly_core::{ContentHash, RelativePath, without_verbatim_prefix};
 use rhumbly_store::{FileRecord, GenerationSymbol, ObservationInput, ObservationList};
 use rhumbly_workspace::{WalkLimits, Workspace, open_regular_file, walk};
 use std::{
@@ -263,7 +263,11 @@ fn symbol_id(symbol: &rhumbly_store::GenerationSymbol) -> String {
 fn relative_path(root: &Path, value: &str) -> Option<RelativePath> {
     let path = Path::new(value);
     let value = if path.is_absolute() {
-        path.strip_prefix(root).ok()?.to_str()?
+        // The workspace root is canonical, which is verbatim on Windows; traces are not.
+        without_verbatim_prefix(path)
+            .strip_prefix(without_verbatim_prefix(root))
+            .ok()?
+            .to_str()?
     } else {
         value
     };
