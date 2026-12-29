@@ -38,12 +38,14 @@ impl Comparison<'_, '_> {
             revision: self.base.revision.as_str(),
             bytes,
             hash: ContentHash::new(*blake3::hash(bytes).as_bytes()),
+            crlf_checkout: false,
         });
         let after = now.as_ref().map(|now| Source {
             path,
             revision: "worktree",
             bytes: &now.bytes,
             hash: now.hash,
+            crlf_checkout: now.crlf_checkout,
         });
         self.record_change(
             path,
@@ -226,7 +228,7 @@ impl Comparison<'_, '_> {
                 self.report.truncate("diff_line_cap");
                 return Vec::new();
             }
-            let mut hunks: Vec<_> = line_hunks(before.bytes, after.bytes)
+            let mut hunks: Vec<_> = line_hunks(before.bytes, after.bytes, after.crlf_checkout)
                 .take(MAX_HUNKS + 1)
                 .map(|hunk| {
                     hunk.map(|(before, after)| Hunk {
