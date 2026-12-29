@@ -103,17 +103,36 @@ impl StartArgs {
     }
 }
 
-/// The default token file is out of sight in the user profile on Windows, so a new daemon replaces
-/// the previous one's. This daemon holds the endpoint lock, so no other one is using it.
+/// Deletes the previous daemon's token at the default name on Windows, where it is out of sight in
+/// the user profile. This daemon holds the endpoint lock, so no other one is using it. A file that
+/// is not a token Rhumbly wrote stays, and the daemon then refuses to overwrite it.
 #[cfg(windows)]
 fn remove_previous_token(path: &Path) -> anyhow::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-            Err(error).with_context(|| format!("remove previous token file {path:?}"))
-        }
-        _ => Ok(()),
+    use std::io::Read;
+    let inspect = || format!("inspect previous token file {path:?}");
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => {}
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error).with_context(inspect),
     }
+    let mut raw = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(TOKEN_LEN + 1).read_to_end(&mut raw))
+        .with_context(inspect)?;
+    // Empty when a daemon died between creating and writing it.
+    let ours =
+        raw.is_empty() || (raw.len() as u64 == TOKEN_LEN && raw.iter().all(u8::is_ascii_hexdigit));
+    if ours {
+        std::fs::remove_file(path)
+            .with_context(|| format!("remove previous token file {path:?}"))?;
+    }
+    Ok(())
 }
+
+/// Characters in a generated session token.
+#[cfg(windows)]
+const TOKEN_LEN: u64 = 64;
 
 #[cfg(unix)]
 fn remove_previous_token(_path: &Path) -> anyhow::Result<()> {

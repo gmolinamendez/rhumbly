@@ -89,3 +89,23 @@ fn the_default_daemon_starts_again_after_a_stop_or_a_crash() {
         std::fs::remove_dir_all(state).expect("remove test state");
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn a_file_rhumbly_did_not_write_survives_beside_a_chosen_socket() {
+    let repo = tempfile::tempdir().expect("repo");
+    let local = std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA");
+    let runtime = tempfile::tempdir_in(Path::new(&local).join("Temp")).expect("runtime");
+    let socket = runtime.path().join("chosen");
+    let notes = runtime.path().join("chosen.token");
+    std::fs::write(&notes, "keep me").expect("write");
+
+    Assert::new(cargo_bin("rhumbly"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["daemon", "start", "--idle-timeout", "2", "--socket"])
+        .arg(&socket)
+        .assert()
+        .failure();
+    assert_eq!(std::fs::read(&notes).expect("read"), b"keep me");
+}

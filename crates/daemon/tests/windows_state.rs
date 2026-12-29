@@ -6,9 +6,10 @@
 mod support;
 
 use rhumbly_daemon::{
-    DaemonClient, DaemonConfig, DaemonError, DaemonServer, SessionToken, default_socket_path,
+    DaemonClient, DaemonConfig, DaemonError, DaemonServer, ErrorCode, SessionToken,
+    default_socket_path,
 };
-use std::{fs, net::TcpListener, path::PathBuf};
+use std::{fs, net::TcpListener, path::PathBuf, time::Duration};
 use support::runtime_dir;
 use tempfile::tempdir;
 
@@ -92,4 +93,46 @@ fn an_impostor_on_the_port_of_a_dead_daemon_is_not_contacted() {
     fs::write(runtime.path().join("crashed.sock.lock"), "").expect("write");
     assert!(DaemonClient::connect(&socket, "token").is_err());
     assert!(impostor.accept().is_err(), "the impostor got a connection");
+}
+
+/// Any local account can reach the port, so a connection that has not shown the token must not
+/// keep a request slot.
+#[test]
+fn a_frame_without_the_token_ends_its_connection() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let mut config = DaemonConfig::new(repo.path(), runtime.path().join("slot.sock"));
+    config.max_concurrent_requests = 1;
+    let daemon = DaemonServer::start(config).expect("start");
+    let connect = |token: &str| {
+        let timeout = Duration::from_secs(5);
+        DaemonClient::connect_with_limits(daemon.socket_path(), token, timeout, 4096)
+            .expect("connect")
+    };
+
+    let mut blank = connect("x");
+    let closed = blank
+        .send_raw_line(b" ")
+        .expect_err("closed without a response");
+    assert!(matches!(closed, DaemonError::Protocol(_)), "{closed}");
+
+    for (line, code) in [
+        (
+            &br#"{"schema_version":1,"request_id":"a","command":{"type":"ping"}}"#[..],
+            ErrorCode::Unauthorized,
+        ),
+        (&b"not json"[..], ErrorCode::InvalidRequest),
+    ] {
+        let mut stranger = connect("x");
+        let response = stranger.send_raw_line(line).expect("response");
+        assert_eq!(response.error.expect("error").code, code);
+        assert!(
+            stranger.send_raw_line(line).is_err(),
+            "connection stayed open"
+        );
+    }
+
+    std::thread::sleep(Duration::from_millis(300));
+    let mut owner = connect(daemon.token().as_str());
+    assert!(owner.ping().expect("ping").ok);
 }

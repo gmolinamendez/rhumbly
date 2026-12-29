@@ -39,6 +39,8 @@ fn send_daemon_lsp(
     };
     match response.into_result() {
         Ok(payload) => extract(payload).map(Some),
+        // A busy daemon did nothing, so the command can run here. Unix keeps reporting it.
+        Err(DaemonError::Remote(err)) if cfg!(windows) && err.code == ErrorCode::Busy => Ok(None),
         Err(DaemonError::Remote(err)) if err.code == ErrorCode::Unauthorized => {
             eprintln!(
                 "note: running daemon rejected LSP request (missing --trust-lsp or override/external flag); using local LSP fallback"
@@ -83,6 +85,39 @@ mod tests {
 
         handle.shutdown().expect("shutdown");
         let _ = fs::remove_file(&token_a);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_busy_daemon_leaves_the_command_to_run_locally() {
+        let repo = tempdir().expect("repo");
+        let workspace = rhumbly_workspace::discover(repo.path()).expect("workspace");
+        let socket = rhumbly_daemon::default_socket_path(&workspace.index_dir()).expect("socket");
+        let mut cfg = DaemonConfig::new(repo.path(), &socket);
+        cfg.token_path = Some(socket.with_file_name("socket.token"));
+        cfg.max_concurrent_requests = 1;
+        let handle = DaemonServer::start(cfg).expect("start daemon");
+        let silent = DaemonClient::connect(&socket, "x").expect("occupy the only slot");
+        std::thread::sleep(Duration::from_millis(100));
+
+        let timeout = Duration::from_secs(5);
+        let lsp = send_daemon_lsp(
+            &workspace,
+            timeout,
+            |client| client.ping(),
+            |_| Ok(serde_json::Value::Null),
+        );
+        assert!(lsp.expect("semantic fallback").is_none());
+        let graph = crate::daemon_route::read_graph_command(
+            repo.path(),
+            timeout,
+            rhumbly_daemon::DaemonCommand::Status,
+        );
+        assert!(graph.expect("graph fallback").is_none());
+
+        drop(silent);
+        handle.shutdown().expect("shutdown");
+        fs::remove_dir_all(socket.parent().expect("parent")).expect("remove test state");
     }
 
     #[test]

@@ -34,6 +34,16 @@ pub(crate) fn read_graph_command(
         {
             Ok(None)
         }
+        // A busy daemon did nothing, so the command can run here. Unix keeps reporting it.
+        Ok(response)
+            if cfg!(windows)
+                && response
+                    .error
+                    .as_ref()
+                    .is_some_and(|error| error.code == ErrorCode::Busy) =>
+        {
+            Ok(None)
+        }
         Ok(response) => Ok(Some(response.into_result()?)),
         Err(DaemonError::Ipc(_) | DaemonError::FrameTooLarge(_)) => Ok(None),
         Err(DaemonError::Protocol(error))
