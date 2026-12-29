@@ -146,8 +146,12 @@ fn unavailable(
         workspace.revision,
         mismatch.map(|_| StatusReason::RootMismatch),
     );
-    report.remedy =
-        mismatch.map(|index_dir| format!("delete {} and run `rhumbly init`", index_dir.display()));
+    report.remedy = mismatch.map(|index_dir| {
+        format!(
+            "delete {} and run `rhumbly init`",
+            rhumbly_core::simplified(index_dir).display()
+        )
+    });
     if let Some(current) = current {
         report.coverage = Some(StatusCoverage::new(Vec::new(), &current.files));
         report.too_deep = current.skipped.too_deep;

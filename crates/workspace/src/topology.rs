@@ -24,6 +24,7 @@ const MAX_RECORDS: usize = 1024;
 /// Observed workspace identity and topology. Paths in lists are root-relative.
 #[derive(Debug, Serialize)]
 pub struct WorkspaceTopology {
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     pub root: PathBuf,
     pub git: Option<GitTopology>,
     pub submodules: Vec<Submodule>,

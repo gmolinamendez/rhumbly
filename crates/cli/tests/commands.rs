@@ -5,6 +5,7 @@ use std::{fs, path::Path};
 
 use assert_cmd::Command;
 use predicates::prelude::*;
+use rhumbly_core::simplified;
 use serde_json::Value;
 use tempfile::tempdir;
 
@@ -152,7 +153,7 @@ fn json_status_names_the_reason_when_a_workspace_moves() {
         .expect("canonical relocated path")
         .join(".rhumbly");
     let remedy = report["remedy"].as_str().expect("root mismatch remedy");
-    assert!(remedy.contains(&format!("delete {}", index_dir.display())));
+    assert!(remedy.contains(&format!("delete {}", simplified(&index_dir).display())));
     assert!(remedy.contains("run `rhumbly init`"));
 }
 
@@ -169,7 +170,36 @@ fn compact_init_displays_real_paths() {
     rhumbly("init", &repo, "compact")
         .assert()
         .success()
-        .stdout(predicate::str::contains(format!(" {} ", repo.display())));
+        .stdout(predicate::str::contains(format!(
+            " {} ",
+            simplified(&repo).display()
+        )));
+}
+
+#[test]
+fn output_never_shows_verbatim_windows_paths() {
+    let directory = tempdir().expect("create workspace");
+    let repo = directory.path().canonicalize().expect("canonical path");
+    for format in ["compact", "json"] {
+        rhumbly("init", &repo, format)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains(r"\?\").not())
+            .stdout(predicate::str::contains(r"\\?\\").not());
+    }
+    let report = json_report("init", &repo);
+    assert_eq!(
+        report["workspace_root"].as_str().map(Path::new),
+        Some(simplified(&repo))
+    );
+    // The stored root stays canonical, so the index still belongs to this workspace.
+    assert_eq!(
+        json_report("index", simplified(&repo))["schema"],
+        "rhumbly.index.v1"
+    );
+    rhumbly("doctor", simplified(&repo), "compact")
+        .assert()
+        .success();
 }
 
 #[test]

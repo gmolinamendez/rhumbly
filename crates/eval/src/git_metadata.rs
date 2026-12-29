@@ -1,5 +1,6 @@
 //! Read-only Git metadata without enabling repository-configured status filters.
 use crate::{environment::probe, process, scratch::Scratch};
+use rhumbly_core::simplified;
 use std::{
     ffi::OsStr,
     fs::{self, File},
@@ -21,7 +22,7 @@ pub(crate) fn read(root: &Path, path: &OsStr) -> (Option<String>, Option<bool>) 
     else {
         return (None, None);
     };
-    let paths = probe(git(&executable).current_dir(root).args([
+    let paths = probe(git(&executable).current_dir(simplified(root)).args([
         "rev-parse",
         "--path-format=absolute",
         "--show-toplevel",
@@ -82,11 +83,11 @@ fn dirty(executable: &Path, paths: &GitPaths<'_>) -> Option<bool> {
     copy_exclude(paths.exclude, directory).ok()?;
     let output = probe(
         git(executable)
-            .current_dir(paths.worktree)
-            .env("GIT_DIR", directory)
-            .env("GIT_INDEX_FILE", paths.index)
-            .env("GIT_OBJECT_DIRECTORY", paths.objects)
-            .env("GIT_WORK_TREE", paths.worktree)
+            .current_dir(simplified(paths.worktree))
+            .env("GIT_DIR", simplified(directory))
+            .env("GIT_INDEX_FILE", simplified(paths.index))
+            .env("GIT_OBJECT_DIRECTORY", simplified(paths.objects))
+            .env("GIT_WORK_TREE", simplified(paths.worktree))
             .args([
                 "status",
                 "--porcelain=v1",

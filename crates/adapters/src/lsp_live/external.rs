@@ -4,7 +4,7 @@ use super::{
     LspLiveError,
     uri::{decode_file_uri, read_workspace_file, uri_to_relative_path, validate_no_dot_components},
 };
-use rhumbly_core::RelativePath;
+use rhumbly_core::{RelativePath, simplified, without_verbatim_prefix};
 use rhumbly_workspace::{in_sibling_worktree, open_regular_path_no_follow};
 use std::{
     fs,
@@ -79,7 +79,9 @@ pub(crate) fn read_grounded_file(
 fn resolve_external_uri(canonical_root: &Path, uri: &str) -> Result<GroundedUri, LspLiveError> {
     let target_path = decode_file_uri(uri)?;
     validate_no_dot_components(&target_path)?;
-    if is_forbidden_external_path(&target_path) || target_path.starts_with(canonical_root) {
+    if is_forbidden_external_path(&target_path)
+        || target_path.starts_with(without_verbatim_prefix(canonical_root))
+    {
         return Err(LspLiveError::OutsideWorkspace(uri.to_owned()));
     }
     let target_meta = fs::symlink_metadata(&target_path)
@@ -103,7 +105,7 @@ fn resolve_external_uri(canonical_root: &Path, uri: &str) -> Result<GroundedUri,
     if meta.file_type().is_symlink() || !meta.file_type().is_file() {
         return Err(LspLiveError::OutsideWorkspace(uri.to_owned()));
     }
-    Ok(GroundedUri::External(canon_path))
+    Ok(GroundedUri::External(simplified(&canon_path).to_path_buf()))
 }
 
 fn parent_inside_workspace(target_path: &Path, canonical_root: &Path) -> bool {

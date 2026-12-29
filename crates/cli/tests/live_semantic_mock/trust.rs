@@ -42,7 +42,9 @@ fn diagnostics(mode: &str, params: &Value) -> Value {
 /// Renames every `status` of the file.
 fn all_uses(params: &Value) -> Value {
     let uri = params["textDocument"]["uri"].as_str().expect("file URI");
-    let path = uri.strip_prefix("file://").expect("local file");
+    let path = uri
+        .strip_prefix(if cfg!(windows) { "file:///" } else { "file://" })
+        .expect("local file");
     let source = std::fs::read_to_string(path).expect("source");
     let edits: Vec<_> = source
         .lines()
