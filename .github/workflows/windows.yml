@@ -1,6 +1,7 @@
 name: Windows
 
-# Windows is not supported yet. This shows what is missing and never blocks a pull request.
+# Windows is not supported yet. The `test` job shows what is missing and never blocks a pull request.
+# The `smoke` job keeps fixed Windows bugs fixed, so it fails the run.
 on:
   push:
     branches: [main]
@@ -29,3 +30,31 @@ jobs:
       - run: cargo build --workspace --locked --keep-going
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --locked --no-fail-fast
+
+  smoke:
+    name: CLI smoke (PowerShell, cmd, Git Bash)
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the CLI
+        id: build
+        run: cargo build --locked -p rhumbly-cli
+      # Every shell runs even when another one failed.
+      - name: Smoke in PowerShell
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./.github/scripts/smoke.ps1 target/debug/rhumbly.exe
+      - name: Smoke in cmd
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: cmd
+        run: call .github\scripts\smoke.cmd target\debug\rhumbly.exe
+      - name: Smoke in Git Bash
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: bash .github/scripts/smoke.sh target/debug/rhumbly.exe
