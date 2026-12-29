@@ -53,6 +53,10 @@ file after its session ends before reusing its path.
 
 Windows is not supported yet; this describes the current behavior.
 
+The loopback TCP transport is temporary. It protects requests with a session
+token, which differs from the "OS access controls" wording in `PRODUCT.md`
+section 6. It must be revisited before Windows is declared supported.
+
 - The daemon listens on loopback TCP (`127.0.0.1`, random port). The socket
   path names a file that holds the address, and `<socket>.lock` beside it
   prevents a second daemon from taking over a running one.

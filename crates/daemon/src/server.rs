@@ -4,7 +4,7 @@ use crate::{
     cancel::CancellationRegistry,
     config::ValidatedConfig,
     dispatch::{DispatchContext, dispatch_raw},
-    ipc::{Listener, Stream},
+    ipc::{Listener, RejectedStreams, Stream},
     lsp_pool::LspPool,
     platform,
     wire::{ErrorCode, FrameRead, ResponseEnvelope, read_frame_until, write_frame},
@@ -22,8 +22,6 @@ use std::{
 
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const BUSY_REJECT_TIMEOUT: Duration = Duration::from_millis(150);
-/// Shorter for a busy rejection, which runs on the accept thread.
-const BUSY_DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(50);
 const DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(200);
 const DRAIN_DEADLINE: Duration = Duration::from_secs(2);
 
@@ -183,12 +181,14 @@ impl Drop for WorkerSlot {
 fn accept_loop(listener: Listener, shared: Arc<SharedState>) {
     let mut workers: Vec<JoinHandle<()>> = Vec::new();
     let mut last_activity = Instant::now();
+    let mut rejected = RejectedStreams::default();
     while !shared.shutdown_flag.load(Ordering::Acquire) {
         reap_finished(&mut workers);
+        rejected.sweep();
         match listener.try_accept() {
             Ok(Some(stream)) => {
                 last_activity = Instant::now();
-                dispatch_accepted(stream, &shared, &mut workers);
+                dispatch_accepted(stream, &shared, &mut workers, &mut rejected);
             }
             Ok(None) => {
                 if shared.active_workers.load(Ordering::Acquire) == 0
@@ -210,9 +210,14 @@ fn accept_loop(listener: Listener, shared: Arc<SharedState>) {
     listener.cleanup();
 }
 
-fn dispatch_accepted(stream: Stream, shared: &Arc<SharedState>, workers: &mut Vec<JoinHandle<()>>) {
+fn dispatch_accepted(
+    stream: Stream,
+    shared: &Arc<SharedState>,
+    workers: &mut Vec<JoinHandle<()>>,
+    rejected: &mut RejectedStreams,
+) {
     let Some(slot) = WorkerSlot::try_acquire(shared) else {
-        reject_busy(stream, shared.config.max_frame_bytes);
+        rejected.close(reject_busy(stream, shared.config.max_frame_bytes));
         return;
     };
     let worker_shared = Arc::clone(shared);
@@ -241,7 +246,7 @@ fn reap_finished(workers: &mut Vec<JoinHandle<()>>) {
     }
 }
 
-fn reject_busy(mut stream: Stream, max_frame_bytes: usize) {
+fn reject_busy(mut stream: Stream, max_frame_bytes: usize) -> Stream {
     let _ = stream.set_write_timeout(Some(BUSY_REJECT_TIMEOUT));
     let resp = ResponseEnvelope::error(
         "",
@@ -249,7 +254,7 @@ fn reject_busy(mut stream: Stream, max_frame_bytes: usize) {
         "daemon busy: max concurrent requests reached",
     );
     let _ = write_frame(&mut stream, &resp, max_frame_bytes);
-    stream.finish_rejected(BUSY_DRAIN_IDLE_TIMEOUT, BUSY_REJECT_TIMEOUT);
+    stream
 }
 
 fn handle_connection(stream: Stream, shared: &SharedState) {

@@ -66,7 +66,6 @@ pub(super) fn bind(addr_file: &Path) -> Result<LoopbackEndpoint, DaemonError> {
         .ok_or_else(|| DaemonError::Config(format!("socket path {addr_file:?} has no parent")))?;
     ensure_secure_parent(parent)?;
     let lock = lock_endpoint(addr_file)?;
-    remove_stale_address(addr_file)?;
     let listener = TcpListener::bind("127.0.0.1:0").map_err(DaemonError::Ipc)?;
     let addr = listener.local_addr().map_err(DaemonError::Ipc)?;
     listener.set_nonblocking(true).map_err(DaemonError::Ipc)?;
@@ -84,6 +83,9 @@ pub(super) fn bind(addr_file: &Path) -> Result<LoopbackEndpoint, DaemonError> {
 }
 
 /// Takes `<socket>.lock`, which stays on disk so that every daemon locks the same file.
+///
+/// Clients trust the address while this lock is held exclusively, so a dead daemon's address is
+/// removed first, under a shared lock: no daemon is live then, and no client believes one is.
 fn lock_endpoint(addr_file: &Path) -> Result<File, DaemonError> {
     let path = lock_path(addr_file);
     let file = OpenOptions::new()
@@ -93,13 +95,24 @@ fn lock_endpoint(addr_file: &Path) -> Result<File, DaemonError> {
         .truncate(false)
         .open(&path)
         .map_err(|source| DaemonError::io(&path, source))?;
-    // A client probing for a live daemon holds a shared lock for a moment, so try a few times.
+    let lock_error = |source| DaemonError::io(&path, source);
+    // A client probing for a live daemon, or another starting daemon, holds a lock for a moment,
+    // so try a few times.
     for _ in 0..LOCK_ATTEMPTS {
-        match file.try_lock() {
-            Ok(()) => return Ok(file),
-            Err(TryLockError::WouldBlock) => std::thread::sleep(LOCK_RETRY),
-            Err(TryLockError::Error(source)) => return Err(DaemonError::io(&path, source)),
+        match file.try_lock_shared() {
+            Ok(()) => {
+                remove_stale_address(addr_file)?;
+                file.unlock().map_err(lock_error)?;
+                match file.try_lock() {
+                    Ok(()) => return Ok(file),
+                    Err(TryLockError::WouldBlock) => {}
+                    Err(TryLockError::Error(source)) => return Err(lock_error(source)),
+                }
+            }
+            Err(TryLockError::WouldBlock) => {}
+            Err(TryLockError::Error(source)) => return Err(lock_error(source)),
         }
+        std::thread::sleep(LOCK_RETRY);
     }
     Err(DaemonError::unsafe_path(
         addr_file,
@@ -137,7 +150,11 @@ fn remove_stale_address(addr_file: &Path) -> Result<(), DaemonError> {
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
         Err(err) => return Err(DaemonError::io(addr_file, err)),
     }
-    let raw = read_address_file(addr_file)?;
+    // Another starting daemon may remove the same file at any point from here on.
+    let raw = match read_address_file(addr_file) {
+        Err(error) if is_not_found(&error) => return Ok(()),
+        raw => raw?,
+    };
     // Empty when a daemon died between creating and writing it.
     if !raw.is_empty() && raw.parse::<SocketAddr>().is_err() {
         return Err(DaemonError::unsafe_path(
@@ -145,7 +162,16 @@ fn remove_stale_address(addr_file: &Path) -> Result<(), DaemonError> {
             "existing file at the socket path is not a daemon address",
         ));
     }
-    fs::remove_file(addr_file).map_err(|source| DaemonError::io(addr_file, source))
+    match fs::remove_file(addr_file) {
+        Err(source) if source.kind() != io::ErrorKind::NotFound => {
+            Err(DaemonError::io(addr_file, source))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn is_not_found(error: &DaemonError) -> bool {
+    matches!(error, DaemonError::Io { source, .. } if source.kind() == io::ErrorKind::NotFound)
 }
 
 fn read_address_file(addr_file: &Path) -> Result<String, DaemonError> {

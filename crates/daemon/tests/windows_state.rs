@@ -136,3 +136,33 @@ fn a_frame_without_the_token_ends_its_connection() {
     let mut owner = connect(daemon.token().as_str());
     assert!(owner.ping().expect("ping").ok);
 }
+
+/// Clients trust the address while the endpoint lock is held, so a dead daemon's address has to be
+/// gone before a new daemon takes that lock. A shared lock stops it from taking the lock at all.
+#[test]
+fn a_stale_address_is_removed_before_the_endpoint_lock_is_taken() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let socket = runtime.path().join("probed.sock");
+    fs::write(&socket, "127.0.0.1:9").expect("write");
+    let lock = fs::File::create(runtime.path().join("probed.sock.lock")).expect("lock file");
+    lock.lock_shared().expect("shared lock");
+
+    assert!(DaemonServer::start(DaemonConfig::new(repo.path(), &socket)).is_err());
+    assert!(!socket.exists());
+}
+
+#[test]
+fn a_live_daemons_address_survives_a_second_daemon() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let config = DaemonConfig::new(repo.path(), runtime.path().join("live.sock"));
+    let first = DaemonServer::start(config.clone()).expect("start");
+    let address = fs::read_to_string(first.socket_path()).expect("read");
+
+    assert!(DaemonServer::start(config).is_err());
+    assert_eq!(
+        fs::read_to_string(first.socket_path()).expect("read"),
+        address
+    );
+}

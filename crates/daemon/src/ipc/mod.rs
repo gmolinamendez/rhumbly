@@ -1,7 +1,10 @@
 #[cfg(not(unix))]
 mod loopback;
+mod rejected;
 #[cfg(unix)]
 mod unix;
+
+pub(crate) use rejected::RejectedStreams;
 
 use crate::DaemonError;
 use std::{
@@ -96,7 +99,21 @@ impl Stream {
         }
     }
 
-    /// Ends a connection whose input was rejected. Closing a TCP socket with unread input resets
+    /// Ends the sending side of a rejected connection without blocking. Returns whether the
+    /// connection has to stay open while the peer's input is read.
+    pub(crate) fn begin_closing(&self) -> bool {
+        match self {
+            #[cfg(unix)]
+            Self::Unix(_) => false,
+            #[cfg(not(unix))]
+            Self::Tcp(stream) => {
+                let _ = stream.shutdown(std::net::Shutdown::Write);
+                stream.set_nonblocking(true).is_ok()
+            }
+        }
+    }
+
+    /// Ends a connection whose input was rejected, on the thread that serves it. Closing a TCP socket with unread input resets
     /// it, which can discard the queued error response, so read what the peer is still sending.
     /// A Unix socket delivers the response without this.
     pub(crate) fn finish_rejected(&mut self, idle: Duration, limit: Duration) {

@@ -47,6 +47,7 @@ fn unauthorized_and_repo_scope_escape_are_rejected() {
         "{{\"schema_version\":{SCHEMA_VERSION},\"request_id\":\"no-tok\",\"command\":{{\"type\":\"ping\"}}}}"
     );
     // Windows ends a connection after a frame without the token.
+    #[cfg(windows)]
     let mut wrong_client = DaemonClient::connect(handle.socket_path(), "wrong-token").expect("c");
     let unauth_missing = wrong_client
         .send_raw_line(missing_token.as_bytes())
@@ -391,4 +392,29 @@ fn a_silent_or_dropped_connection_does_not_stop_the_daemon() {
         DaemonClient::connect(handle.socket_path(), handle.token().as_str()).expect("reconnect");
     assert!(client.ping().expect("ping").ok);
     drop(client);
+}
+
+/// Turning callers away must not hold up the accept thread, however many of them stay connected.
+#[test]
+fn silent_rejected_connections_do_not_delay_later_callers() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let mut config = DaemonConfig::new(repo.path(), runtime.path().join("run/full.sock"));
+    config.max_concurrent_requests = 1;
+    let handle = DaemonServer::start(config).expect("start");
+    let connect =
+        || DaemonClient::connect(handle.socket_path(), handle.token().as_str()).expect("connect");
+
+    let holder = connect();
+    let waiting: Vec<_> = (0..60).map(|_| connect()).collect();
+    let start = Instant::now();
+    let response = connect().ping().expect("busy response");
+    assert_eq!(response.error.expect("err").code, ErrorCode::Busy);
+    assert!(
+        start.elapsed() < Duration::from_millis(1500),
+        "waited {:?}",
+        start.elapsed()
+    );
+    drop(waiting);
+    drop(holder);
 }
