@@ -49,9 +49,9 @@ pub(super) fn validate(row: &Capability, fixture: &Fixture, report: &Value) -> R
         "graph.list_projects" => (
             array(report, "repos").iter().any(|repo| {
                 repo["id"] == "fixture"
-                    && repo["root"]
-                        .as_str()
-                        .is_some_and(|root| Path::new(root) == fixture.root)
+                    && repo["root"].as_str().is_some_and(|root| {
+                        Path::new(root) == rhumbly_core::simplified(&fixture.root)
+                    })
             }),
             "expected the registered fixture project",
         ),
