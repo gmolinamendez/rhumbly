@@ -68,6 +68,8 @@ fn write(repo: &Path, path: &str, content: impl AsRef<[u8]>) {
 fn repo(files: &[(&str, &str)]) -> TempDir {
     let repo = tempdir().expect("create workspace");
     git(repo.path(), &["init", "-q"]);
+    // Git for Windows refuses a path over 260 characters unless the repository allows it.
+    git(repo.path(), &["config", "core.longpaths", "true"]);
     for (path, content) in files {
         write(repo.path(), path, content);
     }

@@ -106,7 +106,8 @@ impl LspServerPreset {
                 "PATH",
                 "HOME",
                 "USERPROFILE",
-                // Go finds its default build cache here on Windows.
+                // Windows toolchains keep their default caches here; gopls loads no package
+                // metadata without it.
                 "LOCALAPPDATA",
                 "SystemRoot",
                 "TMPDIR",

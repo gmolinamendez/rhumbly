@@ -5,11 +5,13 @@ use rhumbly_adapters::{ExtractLimits, extractor_for};
 use rhumbly_core::{Language, PlainScope};
 
 /// Tests run without optimization, and next to other builds in CI. Five times the default limit
-/// leaves room for that and still stops work that grows with the square of the file.
+/// leaves room for that and still stops work that grows with the square of the file. The same
+/// inputs take about twice as long on Windows: the slowest needs 16 s there, so 20 s would be too
+/// little margin.
 fn limits() -> ExtractLimits {
     let default = ExtractLimits::default();
     ExtractLimits {
-        timeout: default.timeout * 5,
+        timeout: default.timeout * if cfg!(windows) { 20 } else { 5 },
         ..default
     }
 }

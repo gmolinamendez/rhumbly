@@ -1,8 +1,9 @@
 use super::StatusPathsError;
 use crate::IndexError;
 use rhumbly_core::RelativePath;
+use rhumbly_workspace::names_nothing;
 use std::{
-    fs, io,
+    fs,
     path::{Component, Path, PathBuf},
 };
 
@@ -26,14 +27,7 @@ fn check_path(root: &Path, path: &RelativePath) -> Result<(), StatusPathsError> 
         current.push(component);
         let metadata = match fs::symlink_metadata(&current) {
             Ok(metadata) => metadata,
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-                ) =>
-            {
-                return Ok(());
-            }
+            Err(error) if names_nothing(error.kind()) => return Ok(()),
             Err(source) => {
                 return Err(StatusPathsError::Index(IndexError::Io {
                     path: current,

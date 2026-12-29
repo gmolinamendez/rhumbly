@@ -25,7 +25,7 @@ pub use topology::{
 #[cfg(unix)]
 pub use files::read_workspace_symlink;
 pub use files::{
-    EntryPresence, PathPresence, entry_presence, open_lock_file, open_regular_file,
+    EntryPresence, PathPresence, entry_presence, names_nothing, open_lock_file, open_regular_file,
     open_regular_path_no_follow, path_presence, stamps, stat_regular_file,
 };
 pub use lsp_config::{
