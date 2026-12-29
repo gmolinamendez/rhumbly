@@ -49,7 +49,10 @@ impl Fixture {
         expected.validate()?;
         let parent = env::var_os("RHUMBLY_TEST_SECURE_TOOL_DIR")
             .or_else(|| env::var_os("HOME"))
-            .context("set RHUMBLY_TEST_SECURE_TOOL_DIR or HOME to a trusted directory")?;
+            .or_else(|| env::var_os("USERPROFILE"))
+            .context(
+                "set RHUMBLY_TEST_SECURE_TOOL_DIR, HOME or USERPROFILE to a trusted directory",
+            )?;
         let temp = Builder::new()
             .prefix("rhumbly-parity-")
             .tempdir_in(parent)?;
