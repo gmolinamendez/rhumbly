@@ -1,6 +1,6 @@
 # Command reference
 
-Run `rhumbly <command> --help` for exact options. Use `--format compact` for terminal reading or `--format json` for structured output on retrieval commands.
+Run `rhumbly <command> --help` for exact options. Use `--format compact` for terminal reading or `--format json` for structured output on retrieval commands. On Windows, path arguments accept `\` as well as `/`.
 
 | Task | Commands |
 | --- | --- |
