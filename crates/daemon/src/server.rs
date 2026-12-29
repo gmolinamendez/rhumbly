@@ -6,6 +6,7 @@ use crate::{
     dispatch::{DispatchContext, dispatch_raw},
     ipc::{Listener, Stream},
     lsp_pool::LspPool,
+    platform,
     wire::{ErrorCode, FrameRead, ResponseEnvelope, read_frame_until, write_frame},
 };
 use std::{
@@ -21,6 +22,10 @@ use std::{
 
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const BUSY_REJECT_TIMEOUT: Duration = Duration::from_millis(150);
+/// Shorter for a busy rejection, which runs on the accept thread.
+const BUSY_DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(50);
+const DRAIN_IDLE_TIMEOUT: Duration = Duration::from_millis(200);
+const DRAIN_DEADLINE: Duration = Duration::from_secs(2);
 
 /// Local warm daemon serving authenticated JSONL requests over OS-protected IPC.
 pub struct DaemonServer;
@@ -244,6 +249,7 @@ fn reject_busy(mut stream: Stream, max_frame_bytes: usize) {
         "daemon busy: max concurrent requests reached",
     );
     let _ = write_frame(&mut stream, &resp, max_frame_bytes);
+    stream.finish_rejected(BUSY_DRAIN_IDLE_TIMEOUT, BUSY_REJECT_TIMEOUT);
 }
 
 fn handle_connection(stream: Stream, shared: &SharedState) {
@@ -255,6 +261,7 @@ fn handle_connection(stream: Stream, shared: &SharedState) {
     };
     let mut reader = BufReader::new(stream);
     let mut buf = Vec::new();
+    let mut authenticated = false;
     let ctx = DispatchContext {
         config: &shared.config,
         token: &shared.token,
@@ -290,14 +297,24 @@ fn handle_connection(stream: Stream, shared: &SharedState) {
                     ),
                 );
                 let _ = write_frame(&mut writer, &err, shared.config.max_frame_bytes);
+                writer.finish_rejected(DRAIN_IDLE_TIMEOUT, DRAIN_DEADLINE);
                 break;
             }
             Ok(FrameRead::Line) => {
-                if buf.iter().all(u8::is_ascii_whitespace) {
+                let blank = buf.iter().all(u8::is_ascii_whitespace);
+                if blank && (authenticated || !platform::CLOSE_UNAUTHENTICATED) {
                     continue;
                 }
-                let resp = dispatch_raw(&ctx, &buf);
+                if blank {
+                    break;
+                }
+                let (resp, presented_token) = dispatch_raw(&ctx, &buf);
+                authenticated |= presented_token;
                 if write_frame(&mut writer, &resp, shared.config.max_frame_bytes).is_err() {
+                    break;
+                }
+                if !presented_token && platform::CLOSE_UNAUTHENTICATED {
+                    writer.finish_rejected(DRAIN_IDLE_TIMEOUT, DRAIN_DEADLINE);
                     break;
                 }
                 if shared.shutdown_flag.load(Ordering::Acquire) {

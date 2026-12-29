@@ -2,12 +2,14 @@
 #![allow(clippy::expect_used)]
 
 use proptest::{prelude::*, test_runner::RngSeed};
+#[cfg(unix)]
+use rhumbly_adapters::lsp_live::uri::read_workspace_file;
 use rhumbly_adapters::lsp_live::{
     LspLimits, LspLiveError, LspPosition, LspRange, ServerTrust, byte_offset_to_utf16_position,
     lsp_range_to_byte_range,
     transport::read_frame,
     trust::build_command,
-    uri::{path_to_file_uri, read_workspace_file, uri_to_relative_path},
+    uri::{path_to_file_uri, uri_to_relative_path},
     utf16_position_to_byte_offset,
 };
 use rhumbly_core::{ByteRange, RelativePath};
@@ -221,16 +223,20 @@ fn uri_enforces_workspace_containment_and_rejects_traversal_and_symlinks() {
         RelativePath::new("src/lib.rs").expect("rel")
     );
 
-    let escaped_dotdot = format!("file://{}/src/../../outside.rs", canon_root.display());
+    let root_uri = path_to_file_uri(&canon_root, None).expect("root uri");
+    let escaped_dotdot = format!("{root_uri}/src/../../outside.rs");
     assert!(matches!(
         uri_to_relative_path(&root, &escaped_dotdot),
         Err(LspLiveError::OutsideWorkspace(_))
     ));
 
-    let escaped_pct = format!("file://{}/src/%2e%2e/outside.rs", canon_root.display());
+    let escaped_pct = format!("{root_uri}/src/%2e%2e/outside.rs");
     assert!(uri_to_relative_path(&root, &escaped_pct).is_err());
 
-    let remote_host = format!("file://evil.example{}/src/lib.rs", canon_root.display());
+    let remote_host = format!(
+        "{}/src/lib.rs",
+        root_uri.replacen("file://", "file://evil.example", 1)
+    );
     assert!(matches!(
         uri_to_relative_path(&root, &remote_host),
         Err(LspLiveError::InvalidUri(_))

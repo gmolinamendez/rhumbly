@@ -246,6 +246,7 @@ fn invalid_targets(repo: &Path) {
     let target = outside.path().join("outside.rs");
     fs::write(&target, SOURCE).expect("external source");
     let repo_uri = path_to_file_uri(repo, None).expect("workspace URI");
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut targets = vec![
         path_to_file_uri(&target, None).expect("outside URI"),
         format!("{repo_uri}/sub/%2e%2e/lib.rs"),

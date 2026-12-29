@@ -37,18 +37,23 @@ pub(crate) struct DispatchContext<'a> {
     pub(crate) lsp_pool: &'a Arc<LspPool>,
 }
 
-pub(crate) fn dispatch_raw(ctx: &DispatchContext<'_>, raw: &[u8]) -> ResponseEnvelope {
+/// Answers one frame, and says whether it presented the session token.
+pub(crate) fn dispatch_raw(ctx: &DispatchContext<'_>, raw: &[u8]) -> (ResponseEnvelope, bool) {
     let request: RequestEnvelope = match serde_json::from_slice(raw) {
         Ok(req) => req,
         Err(err) => {
-            return ResponseEnvelope::error(
+            let response = ResponseEnvelope::error(
                 "",
                 ErrorCode::InvalidRequest,
                 format!("invalid JSON request: {err}"),
             );
+            return (response, false);
         }
     };
-    dispatch_request(ctx, request)
+    let authenticated = ctx
+        .token
+        .verify(request.auth_token.as_deref().unwrap_or(""));
+    (dispatch_request(ctx, request), authenticated)
 }
 
 pub(crate) fn dispatch_request(
@@ -139,7 +144,9 @@ fn execute_command(
             ResponsePayload::Pong {
                 pid: std::process::id(),
                 uptime_ms: u64::try_from(ctx.started_at.elapsed().as_millis()).unwrap_or(u64::MAX),
-                repo_root: ctx.config.repo_root.display().to_string(),
+                repo_root: rhumbly_core::simplified(&ctx.config.repo_root)
+                    .display()
+                    .to_string(),
             },
         ),
         DaemonCommand::Status => run_status(req_id, target_root),

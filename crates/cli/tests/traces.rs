@@ -9,7 +9,8 @@ use tempfile::{TempDir, tempdir_in};
 fn secure_dir() -> TempDir {
     let parent = std::env::var_os("RHUMBLY_TEST_SECURE_TOOL_DIR")
         .or_else(|| std::env::var_os("HOME"))
-        .expect("set RHUMBLY_TEST_SECURE_TOOL_DIR or HOME to a trusted directory");
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .expect("set RHUMBLY_TEST_SECURE_TOOL_DIR, HOME or USERPROFILE to a trusted directory");
     tempdir_in(parent).expect("create trusted trace fixture")
 }
 
@@ -36,6 +37,12 @@ fn git(repo: &Path, args: &[&str]) {
     );
 }
 
+/// Windows separators must be escaped inside a JSON string.
+fn json_escaped(path: &Path) -> String {
+    let quoted = Value::from(path.to_string_lossy()).to_string();
+    quoted[1..quoted.len() - 1].to_owned()
+}
+
 fn rhumbly(args: &[&str], repo: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rhumbly"));
     command.args(args).arg("--repo").arg(repo);
@@ -58,7 +65,7 @@ fn trace_ingest_maps_rust_and_javascript_and_marks_changed_files_stale() {
 
     rhumbly(&["index"], repo).assert().success();
     let rust_trace = include_str!("fixtures/traces/rust.json")
-        .replace("__RUST_PATH__", &rust_file.to_string_lossy());
+        .replace("__RUST_PATH__", &json_escaped(&rust_file));
     let rust_trace_file = repo.join("rust-trace.json");
     fs::write(&rust_trace_file, rust_trace).expect("write Rust OTLP fixture");
     rhumbly(
@@ -89,7 +96,7 @@ fn trace_ingest_maps_rust_and_javascript_and_marks_changed_files_stale() {
     let duplicate: Value = serde_json::from_slice(&duplicate).expect("parse duplicate ingest");
     assert_eq!(duplicate["already_ingested"], true);
     let js_trace = include_str!("fixtures/traces/javascript.json")
-        .replace("__JS_PATH__", &js_file.to_string_lossy());
+        .replace("__JS_PATH__", &json_escaped(&js_file));
     let js_trace_file = repo.join("javascript-trace.json");
     fs::write(&js_trace_file, js_trace).expect("write JavaScript OTLP fixture");
     rhumbly(

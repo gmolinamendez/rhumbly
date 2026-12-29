@@ -42,7 +42,7 @@ fn detects_manifests_and_filters_languages() -> Result<(), Box<dyn std::error::E
     plan::add_dotnet_projects(&mut command, &workspace.root, &files)?;
     assert_eq!(
         command.get_args().collect::<Vec<_>>(),
-        [workspace.root.join("nested/App.csproj").as_os_str()]
+        [rhumbly_core::simplified(&workspace.root.join("nested/App.csproj")).as_os_str()]
     );
     assert_eq!(
         plans
@@ -141,10 +141,9 @@ fn argv_and_environment_follow_language_and_network_policy() {
         }
         assert_eq!(command.get_args().collect::<Vec<_>>(), expected);
         let environment: BTreeMap<_, _> = command.get_envs().collect();
-        assert_eq!(
-            environment.get(OsStr::new(key)),
-            Some(&Some(OsStr::new(value)))
-        );
+        // Compared as paths: cache directories are joined with the platform separator.
+        let actual = environment.get(OsStr::new(key)).copied().flatten();
+        assert_eq!(actual.map(Path::new), Some(Path::new(value)));
         assert!(!environment.contains_key(OsStr::new("GITHUB_TOKEN")));
         assert!(!environment.contains_key(OsStr::new("COMPOSER_AUTH")));
     }

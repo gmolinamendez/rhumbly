@@ -1,7 +1,11 @@
 use super::{Declaration, Declarations};
 use crate::impact::{Change, ContractChange, SymbolChange, contracts};
 use rhumbly_core::{ByteRange, SymbolKind};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use rhumbly_workspace::git::lf_line_endings;
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet, VecDeque},
+};
 
 pub(in crate::impact) struct ChangeRef<'a> {
     pub kind: Change,
@@ -29,13 +33,22 @@ pub(in crate::impact) fn classify<'a>(
     before_bytes: &[u8],
     after_bytes: &[u8],
 ) -> impl Iterator<Item = ChangeRef<'a>> {
-    let pairs = pair(&before.items, &after.items, before_bytes, after_bytes);
+    // Only the worktree side can carry converted line endings.
+    let worktree = |declaration| {
+        let exact = bytes(declaration, after_bytes);
+        if after.crlf_checkout {
+            lf_line_endings(exact)
+        } else {
+            Cow::Borrowed(exact)
+        }
+    };
+    let pairs = pair(&before.items, &after.items, before_bytes, worktree);
     let modified: Vec<_> = pairs
         .iter()
         .enumerate()
         .map(|(index, old)| {
             old.is_some_and(|old| {
-                bytes(&before.items[old], before_bytes) != bytes(&after.items[index], after_bytes)
+                *bytes(&before.items[old], before_bytes) != *worktree(&after.items[index])
             })
         })
         .collect();
@@ -63,6 +76,7 @@ pub(in crate::impact) fn classify<'a>(
                 previous,
                 declaration.contract.as_deref(),
                 (before_bytes, after_bytes),
+                after.crlf_checkout,
             );
             if kind == Change::Modified
                 && !affected.contains(&index)
@@ -86,6 +100,7 @@ pub(in crate::impact) fn classify<'a>(
                 declaration.contract.as_deref(),
                 None,
                 (before_bytes, after_bytes),
+                false,
             );
             change(Change::Deleted, declaration, &before.items, contract)
         });
@@ -193,16 +208,16 @@ fn bytes<'a>(decl: &Declaration, source: &'a [u8]) -> &'a [u8] {
 }
 
 /// First pair byte-identical overloads, then pair remaining declarations by source order.
-fn pair(
-    before: &[Declaration],
-    after: &[Declaration],
-    old: &[u8],
-    new: &[u8],
+fn pair<'a>(
+    before: &'a [Declaration],
+    after: &'a [Declaration],
+    old: &'a [u8],
+    new: impl Fn(&'a Declaration) -> Cow<'a, [u8]>,
 ) -> Vec<Option<usize>> {
     let mut exact = BTreeMap::<_, VecDeque<_>>::new();
     for (index, decl) in before.iter().enumerate() {
         exact
-            .entry((identity(decl), bytes(decl, old)))
+            .entry((identity(decl), Cow::Borrowed(bytes(decl, old))))
             .or_default()
             .push_back(index);
     }
@@ -210,7 +225,7 @@ fn pair(
         .iter()
         .map(|decl| {
             exact
-                .get_mut(&(identity(decl), bytes(decl, new)))
+                .get_mut(&(identity(decl), new(decl)))
                 .and_then(VecDeque::pop_front)
         })
         .collect();

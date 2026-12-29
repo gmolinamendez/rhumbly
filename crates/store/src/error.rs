@@ -8,10 +8,13 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum StoreError {
     /// The database path does not name a file.
-    #[error("expected a database filename at {0:?}")]
+    #[error("expected a database filename at {:?}", rhumbly_core::simplified(.0))]
     InvalidPath(PathBuf),
     /// The database's parent directory is not accessible.
-    #[error("could not resolve database directory {path:?}")]
+    #[error(
+        "could not resolve database directory {:?}",
+        rhumbly_core::simplified(path)
+    )]
     Directory {
         /// Directory supplied by the caller.
         path: PathBuf,
@@ -20,7 +23,7 @@ pub enum StoreError {
         source: io::Error,
     },
     /// An index database or sidecar is inaccessible or is not a regular file.
-    #[error("could not inspect index file {path:?}")]
+    #[error("could not inspect index file {:?}", rhumbly_core::simplified(path))]
     IndexFile {
         /// Database or sidecar path.
         path: PathBuf,

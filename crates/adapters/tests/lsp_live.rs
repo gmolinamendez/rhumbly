@@ -29,11 +29,13 @@ use rhumbly_adapters::lsp_live::{
 };
 use rhumbly_core::{ByteRange, Certainty, RelativePath};
 use serde_json::{Value, json};
+#[cfg(unix)]
+use std::process::Command;
 use std::{
     env, fs,
     io::{self, BufReader, BufWriter},
     path::Path,
-    process::{Command, ExitCode},
+    process::ExitCode,
     thread,
     time::{Duration, Instant},
 };

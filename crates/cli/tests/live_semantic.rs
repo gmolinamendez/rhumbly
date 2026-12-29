@@ -859,7 +859,7 @@ fn external_targets_gated_on_mcp_and_daemon() {
 
     // Daemon without allow_external_targets -> CLI with --allow-external-targets falls back to one-shot cleanly!
     let workspace = rhumbly_workspace::discover(&repo).expect("discover");
-    let socket = workspace.index_dir().join("daemon/socket");
+    let socket = rhumbly_daemon::default_socket_path(&workspace.index_dir()).expect("socket");
     let mut token_os = socket.clone().into_os_string();
     token_os.push(".token");
     let token_path = PathBuf::from(token_os);
@@ -964,13 +964,21 @@ fn external_targets_gated_on_mcp_and_daemon() {
 
     handle_ext.shutdown().expect("shutdown ext daemon");
     let _ = fs::remove_file(&token_path);
+    remove_daemon_state(&socket);
+}
+
+/// On Windows the daemon state is in the user profile, outside the temporary workspace.
+fn remove_daemon_state(socket: &Path) {
+    if cfg!(windows) {
+        fs::remove_dir_all(socket.parent().expect("parent")).expect("remove test state");
+    }
 }
 
 fn daemon_routing_and_one_shot_fallback() {
     let repo = tempdir().expect("create daemon workspace");
     fs::write(repo.path().join("lib.rs"), "😀needle\r\n").expect("write fixture");
     let workspace = rhumbly_workspace::discover(repo.path()).expect("discover workspace");
-    let socket = workspace.index_dir().join("daemon/socket");
+    let socket = rhumbly_daemon::default_socket_path(&workspace.index_dir()).expect("socket");
     let mut token_os = socket.clone().into_os_string();
     token_os.push(".token");
     let token_path = PathBuf::from(token_os);
@@ -1042,6 +1050,7 @@ fn daemon_routing_and_one_shot_fallback() {
     );
     untrusted.shutdown().expect("shutdown untrusted daemon");
     let _ = fs::remove_file(&token_path);
+    remove_daemon_state(&socket);
 
     // No daemon running -> CLI falls back to one-shot.
     let oneshot_json = cli(repo.path(), "json", hover_cmd, "daemon_count");

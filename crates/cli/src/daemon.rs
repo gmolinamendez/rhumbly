@@ -1,4 +1,4 @@
-use crate::output::{Output, escaped};
+use crate::output::{Output, escaped, escaped_path};
 use anyhow::Context as _;
 use rhumbly_daemon::{DaemonClient, DaemonConfig, DaemonServer, ResponsePayload, SessionToken};
 use std::{
@@ -74,6 +74,7 @@ impl StartArgs {
             Some(socket) => socket,
             None => default_socket(&workspace.index_dir())?,
         };
+        let default_token = self.token_file.is_none();
         let token_file = self.token_file.unwrap_or_else(|| {
             let mut path = socket.clone().into_os_string();
             path.push(".token");
@@ -88,36 +89,85 @@ impl StartArgs {
         let mut handle = DaemonServer::start(config)?;
         let flag = Arc::clone(handle.shutdown_flag());
         ctrlc::set_handler(move || flag.store(true, Ordering::Release))?;
+        if default_token {
+            remove_previous_token(&token_file)?;
+        }
         write_new_token(&token_file, handle.token().as_str())?;
         eprintln!(
             "daemon: started  socket {}  token file {}",
-            escaped(&handle.socket_path().to_string_lossy()),
-            escaped(&token_file.to_string_lossy())
+            escaped_path(handle.socket_path()),
+            escaped_path(&token_file)
         );
         handle.wait()?;
         Ok(())
     }
 }
 
+/// Deletes the previous daemon's token at the default name on Windows, where it is out of sight in
+/// the user profile. This daemon holds the endpoint lock, so no other one is using it. A file that
+/// is not a token Rhumbly wrote stays, and the daemon then refuses to overwrite it.
+#[cfg(windows)]
+fn remove_previous_token(path: &Path) -> anyhow::Result<()> {
+    use std::io::Read;
+    let inspect = || format!("inspect previous token file {path:?}");
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => {}
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error).with_context(inspect),
+    }
+    let mut raw = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(TOKEN_LEN + 1).read_to_end(&mut raw))
+        .with_context(inspect)?;
+    // Empty when a daemon died between creating and writing it.
+    let ours =
+        raw.is_empty() || (raw.len() as u64 == TOKEN_LEN && raw.iter().all(u8::is_ascii_hexdigit));
+    if ours {
+        std::fs::remove_file(path)
+            .with_context(|| format!("remove previous token file {path:?}"))?;
+    }
+    Ok(())
+}
+
+/// Characters in a generated session token.
+#[cfg(windows)]
+const TOKEN_LEN: u64 = 64;
+
+#[cfg(unix)]
+fn remove_previous_token(_path: &Path) -> anyhow::Result<()> {
+    Ok(())
+}
+
 fn default_socket(index_dir: &Path) -> anyhow::Result<PathBuf> {
     match std::fs::symlink_metadata(index_dir) {
         Ok(metadata) => anyhow::ensure!(
             metadata.is_dir(),
-            "invalid workspace index directory {index_dir:?}"
+            "invalid workspace index directory {:?}",
+            rhumbly_core::simplified(index_dir)
         ),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => {
-            return Err(error).with_context(|| format!("inspect index directory {index_dir:?}"));
+            return Err(error).with_context(|| {
+                format!(
+                    "inspect index directory {:?}",
+                    rhumbly_core::simplified(index_dir)
+                )
+            });
         }
     }
-    Ok(index_dir.join("daemon/socket"))
+    Ok(rhumbly_daemon::default_socket_path(index_dir)?)
 }
 
 impl ConnectionArgs {
     fn connect(&self) -> anyhow::Result<DaemonClient> {
         let token = SessionToken::read_from_file(&self.token_file)?;
-        DaemonClient::connect(&self.socket, token.as_str())
-            .with_context(|| format!("could not connect to daemon socket {:?}", self.socket))
+        DaemonClient::connect(&self.socket, token.as_str()).with_context(|| {
+            format!(
+                "could not connect to daemon socket {:?}",
+                rhumbly_core::simplified(&self.socket)
+            )
+        })
     }
 
     fn status(&self, output: &mut Output<impl Write>) -> anyhow::Result<()> {
@@ -160,32 +210,42 @@ pub(super) fn write_new_token(path: &Path, token: &str) -> anyhow::Result<()> {
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let parent_meta = fs::symlink_metadata(parent)
-            .with_context(|| format!("inspect token parent directory {parent:?}"))?;
+        let parent_meta = fs::symlink_metadata(parent).with_context(|| {
+            format!(
+                "inspect token parent directory {:?}",
+                rhumbly_core::simplified(parent)
+            )
+        })?;
         if parent_meta.file_type().is_symlink() || !parent_meta.is_dir() {
-            anyhow::bail!("token parent directory {parent:?} must be a real directory");
+            anyhow::bail!(
+                "token parent directory {:?} must be a real directory",
+                rhumbly_core::simplified(parent)
+            );
         }
         if parent_meta.permissions().mode() & 0o077 != 0 {
-            anyhow::bail!("token parent directory {parent:?} must be owner-only (0700)");
+            anyhow::bail!(
+                "token parent directory {:?} must be owner-only (0700)",
+                rhumbly_core::simplified(parent)
+            );
         }
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .open(path)
-            .with_context(|| format!("create token file {path:?}"))?;
+            .with_context(|| format!("create token file {:?}", rhumbly_core::simplified(path)))?;
         if let Err(err) = file
             .set_permissions(Permissions::from_mode(0o600))
             .and_then(|()| file.write_all(token.as_bytes()))
         {
             let _ = fs::remove_file(path);
-            return Err(err).with_context(|| format!("write token file {path:?}"));
+            return Err(err)
+                .with_context(|| format!("write token file {:?}", rhumbly_core::simplified(path)));
         }
         Ok(())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        let _ = (path, token);
-        anyhow::bail!("owner-only token files are unsupported on this platform");
+        Ok(rhumbly_daemon::write_new_token_file(path, token)?)
     }
 }

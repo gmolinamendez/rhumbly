@@ -4,7 +4,7 @@ use crate::{
     PathPresence, WalkLimits, WalkOutcome, Workspace, WorkspaceError, git_workspace,
     open_regular_file, path_presence, walk::walk_scoped,
 };
-use gix::{ObjectId, Repository, object::Kind};
+use gix::{ObjectId, Repository};
 use rhumbly_core::{RelativePath, Revision};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -14,10 +14,12 @@ use std::{
 };
 
 mod hunks;
+mod line_endings;
 mod revision;
 mod status;
 mod tree;
 pub use hunks::line_hunks;
+pub use line_endings::{WorktreeComparer, WorktreeContent, lf_line_endings};
 pub use status::{GitStatus, GitStatusPath, status};
 use thiserror::Error;
 
@@ -30,6 +32,8 @@ pub enum GitReadError {
     InvalidBase,
     #[error("could not read base Git objects")]
     Object(#[source] gix::Error),
+    #[error("could not apply Git line-ending settings")]
+    LineEndings(#[source] gix::Error),
     #[error("Git worktree index is unreadable, split, or exceeds the size limit")]
     WorktreeIndex,
     #[error("invalid path in base Git tree")]
@@ -197,25 +201,12 @@ impl BaseTree {
     }
 
     pub fn blob(&self, id: BlobId, max_bytes: u64) -> Result<Option<Vec<u8>>, GitReadError> {
-        let header = self
-            .repository
-            .find_header(id)
-            .map_err(GitReadError::Object)?;
-        if header.kind() != Kind::Blob || header.size() > max_bytes {
-            return Ok(None);
-        }
-        let mut blob = self
-            .repository
-            .find_blob(id)
-            .map_err(GitReadError::Object)?;
-        Ok(Some(std::mem::take(&mut blob.data)))
+        line_endings::read_blob(&self.repository, id, max_bytes)
     }
 
-    /// Compares exact worktree bytes to the Git blob digest, without applying Git filters.
-    pub fn matches(&self, id: BlobId, bytes: &[u8]) -> Result<bool, GitReadError> {
-        gix::objs::compute_hash(self.repository.object_hash(), Kind::Blob, bytes)
-            .map(|hash| hash == id)
-            .map_err(GitReadError::Object)
+    /// Compares worktree files with blobs of this tree, allowing for Git's line-ending conversion.
+    pub fn worktree_comparer(&self) -> WorktreeComparer<'_> {
+        WorktreeComparer::new(&self.repository)
     }
 }
 
@@ -251,7 +242,7 @@ mod tests {
             let before = before.concat();
             let after = after.concat();
             let mut previous = (0, 0);
-            for hunk in line_hunks(before.as_bytes(), after.as_bytes()) {
+            for hunk in line_hunks(before.as_bytes(), after.as_bytes(), false) {
                 let (old, new) = hunk.ok_or_else(|| TestCaseError::fail("invalid hunk range"))?;
                 let starts = (old.start() as usize, new.start() as usize);
                 let ends = (old.end() as usize, new.end() as usize);

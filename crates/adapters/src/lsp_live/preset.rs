@@ -106,6 +106,9 @@ impl LspServerPreset {
                 "PATH",
                 "HOME",
                 "USERPROFILE",
+                // Windows toolchains keep their default caches here; gopls loads no package
+                // metadata without it.
+                "LOCALAPPDATA",
                 "SystemRoot",
                 "TMPDIR",
                 "TEMP",

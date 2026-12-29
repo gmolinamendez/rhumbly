@@ -99,7 +99,10 @@ pub fn serve(mode: &str) {
 }
 
 fn rename(uri: &str, new_name: &Value, uses: usize) -> Value {
-    let path = Path::new(uri.strip_prefix("file://").expect("file URI"));
+    let path = Path::new(
+        uri.strip_prefix(if cfg!(windows) { "file:///" } else { "file://" })
+            .expect("file URI"),
+    );
     let source = fs::read_to_string(path).expect("renamed source");
     let edits: Vec<_> = source
         .lines()

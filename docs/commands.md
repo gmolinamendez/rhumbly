@@ -1,9 +1,11 @@
 # Command reference
 
-Run `rhumbly <command> --help` for exact options. Use `--format compact` for terminal reading or `--format json` for structured output on retrieval commands.
+Run `rhumbly <command> --help` for exact options. Use `--format compact` for terminal reading or `--format json` for structured output on retrieval commands. On Windows, path arguments accept `\` as well as `/`.
 
 | Task | Commands |
 | --- | --- |
+| Show usage and examples | `rhumbly help`, `rhumbly help COMMAND` |
+| Update Rhumbly (uses the network) | `rhumbly update` runs `cargo install --locked --git https://github.com/pacheco20222/rhumbly --branch main rhumbly-cli`. It needs cargo and installs into cargo's bin directory. On Windows, restart running Rhumbly servers and watchers afterwards. |
 | Prepare and monitor an index | `rhumbly init`, `rhumbly index`, `rhumbly status --coverage`, `rhumbly watch` |
 | Find text, paths, or syntax | `rhumbly search PATTERN --mode literal`. Other modes include `regex`, `path`, and `ast`. Pass `--path GLOB` in any mode; for AST search, pass `--language` with `rust`, `csharp`, `php`, `typescript`, `javascript`, `python`, or `go`. [AST search](search-ast.md) |
 | Find definitions and call sites | `rhumbly symbol QUERY`, `rhumbly refs QUERY` |
@@ -46,3 +48,25 @@ The UI also runs in the foreground and prints its `127.0.0.1` URL and session
 token to stderr. Both servers handle Ctrl-C. Token files are created with
 owner-only permissions on Unix and must be new paths. Remove an old token
 file after its session ends before reusing its path.
+
+### Daemon and UI on Windows
+
+Windows is not supported yet; this describes the current behavior.
+
+- The daemon listens on loopback TCP (`127.0.0.1`, random port). The socket
+  path names a file that holds the address, and `<socket>.lock` beside it
+  prevents a second daemon from taking over a running one.
+- The default socket is
+  `%LOCALAPPDATA%\rhumbly\run\<hash of the index directory>\socket`, not the
+  index directory, which may be on a drive that other users can write.
+- Socket and token files, including `--socket` and `--token-file` paths, must
+  be inside `%USERPROFILE%`. Rhumbly relies on the ACL they inherit there (the
+  user, `SYSTEM` and administrators). It does not read or change ACLs, so do not
+  use a profile folder that you have shared with other accounts.
+- Other local users can open a connection to the port, but every request needs
+  the session token. A connection that sends a frame without it is closed at
+  once, and a silent one after the request timeout (30 seconds). Unlike with
+  the Unix socket, a process that keeps reconnecting can still occupy the
+  daemon's request slots. Commands that find the daemon busy run locally.
+- A new daemon replaces the previous token file at the default path. A path
+  given with `--token-file` must be new.

@@ -1,5 +1,5 @@
 //! CLI transport and scoped repository selection for corpus commands.
-use crate::output::{Output, escaped};
+use crate::output::{Output, escaped, escaped_path};
 use clap::Subcommand;
 use rhumbly_eval::{
     CorpusOptions, FetchRecord, FetchStatus, TruthOptions, TruthRecord, TruthStatus,
@@ -123,7 +123,7 @@ fn emit_fetch(output: &mut Output<impl Write>, records: Vec<FetchRecord>) -> any
                 "{} {} {}{}",
                 record.id,
                 record.status.label(),
-                escaped(&record.path.to_string_lossy()),
+                escaped_path(&record.path),
                 detail(record.reason.as_deref()),
             )
         })

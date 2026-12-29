@@ -210,7 +210,13 @@ fn every_open_applies_sqlite_hardening() -> Result<(), StoreError> {
     use rusqlite::config::DbConfig;
 
     let directory = tempdir().expect("create database directory");
-    let path = directory.path().join("index ?#%.sqlite");
+    // Windows file names cannot contain `?`.
+    let name = if cfg!(windows) {
+        "index #%.sqlite"
+    } else {
+        "index ?#%.sqlite"
+    };
+    let path = directory.path().join(name);
     let store = Store::open(&path)?;
     let reader = Store::open_existing(&path)?;
     assert!(!store.connection.is_readonly("main")?);

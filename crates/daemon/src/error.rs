@@ -39,7 +39,7 @@ pub enum DaemonError {
     #[error("invalid request: {0}")]
     InvalidRequest(String),
     /// Filesystem access failed at a specific path.
-    #[error("I/O error at {path:?}: {source}")]
+    #[error("I/O error at {:?}: {source}", rhumbly_core::simplified(path))]
     Io {
         /// Path involved in the failure.
         path: PathBuf,
@@ -51,7 +51,7 @@ pub enum DaemonError {
     #[error("IPC transport error: {0}")]
     Ipc(#[source] io::Error),
     /// Refused an unsafe filesystem path, symlink, or permission mode.
-    #[error("unsafe path {path:?}: {reason}")]
+    #[error("unsafe path {:?}: {reason}", rhumbly_core::simplified(path))]
     UnsafePath {
         /// Rejected path.
         path: PathBuf,

@@ -37,7 +37,7 @@ impl Git {
         })
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn file_for_tests() -> Result<Self, EvalError> {
         Ok(Self {
             file_protocol: true,
@@ -81,7 +81,7 @@ impl Git {
             command.args(["-c", "protocol.file.allow=always"]);
         }
         if let Some(directory) = directory {
-            command.arg("-C").arg(directory);
+            command.arg("-C").arg(rhumbly_core::simplified(directory));
         }
         command
     }

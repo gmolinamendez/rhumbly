@@ -1,8 +1,9 @@
 //! Strict `file://` URI conversion and repository-scope containment validation.
 
 use crate::lsp_live::LspLiveError;
-use rhumbly_core::RelativePath;
+use rhumbly_core::{RelativePath, without_verbatim_prefix};
 use std::{
+    borrow::Cow,
     fs,
     io::Read,
     path::{Component, Path, PathBuf},
@@ -31,15 +32,41 @@ pub fn path_to_file_uri(
         Some(rel) => canonical_root.join(rel.as_str()),
         None => canonical_root.to_path_buf(),
     };
-    let raw = full
+    let raw = without_verbatim_prefix(&full)
         .to_str()
         .ok_or_else(|| LspLiveError::InvalidUri("non-UTF-8 path".to_owned()))?;
+    let raw = platform_uri_path(raw)?;
     let mut uri = String::from("file://");
     if !raw.starts_with('/') {
         uri.push('/');
     }
-    percent_encode_path(raw, &mut uri);
+    percent_encode_path(&raw, &mut uri);
     Ok(uri)
+}
+
+/// The `/`-separated form of a path. Windows paths without a drive letter, such as network
+/// shares, have no local URI.
+#[cfg(windows)]
+fn platform_uri_path(path: &str) -> Result<Cow<'_, str>, LspLiveError> {
+    if !has_drive(path, '\\') && !has_drive(path, '/') {
+        return Err(LspLiveError::InvalidUri(path.to_owned()));
+    }
+    Ok(Cow::Owned(path.replace('\\', "/")))
+}
+
+#[cfg(not(windows))]
+#[allow(clippy::unnecessary_wraps)]
+fn platform_uri_path(path: &str) -> Result<Cow<'_, str>, LspLiveError> {
+    Ok(Cow::Borrowed(path))
+}
+
+#[cfg(windows)]
+fn has_drive(path: &str, separator: char) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && char::from(bytes[2]) == separator
 }
 
 /// Validates that `uri` is a local `file://` URI strictly inside `workspace_root`
@@ -166,19 +193,18 @@ fn percent_decode(input: &str, uri: &str) -> Result<String, LspLiveError> {
     String::from_utf8(out).map_err(|_| LspLiveError::InvalidUri(uri.to_owned()))
 }
 
+#[cfg(windows)]
 fn normalize_platform_uri_path(decoded: String, uri: &str) -> Result<String, LspLiveError> {
-    if cfg!(windows) {
-        let trimmed = decoded.strip_prefix('/').unwrap_or(&decoded);
-        let bytes = trimmed.as_bytes();
-        if bytes.len() >= 3
-            && bytes[0].is_ascii_alphabetic()
-            && bytes[1] == b':'
-            && bytes[2] == b'/'
-        {
-            return Ok(trimmed.replace('/', "\\"));
-        }
-        return Err(LspLiveError::InvalidUri(uri.to_owned()));
+    let trimmed = decoded.strip_prefix('/').unwrap_or(&decoded);
+    // A second ':' names an alternate data stream, which would alias a checked file.
+    if has_drive(trimmed, '/') && !trimmed[2..].contains(':') {
+        return Ok(trimmed.replace('/', "\\"));
     }
+    Err(LspLiveError::InvalidUri(uri.to_owned()))
+}
+
+#[cfg(not(windows))]
+fn normalize_platform_uri_path(decoded: String, uri: &str) -> Result<String, LspLiveError> {
     if !decoded.starts_with('/') || decoded.contains('\\') {
         return Err(LspLiveError::InvalidUri(uri.to_owned()));
     }
@@ -200,14 +226,15 @@ fn strip_workspace_prefix<'a>(
     target: &'a Path,
     uri: &str,
 ) -> Result<&'a Path, LspLiveError> {
-    if let Ok(rel) = target.strip_prefix(canon_root) {
+    // Parsed URIs have no verbatim prefix. File access below still uses `canon_root`.
+    if let Ok(rel) = target.strip_prefix(without_verbatim_prefix(canon_root)) {
         return Ok(rel);
     }
     if raw_root != canon_root
         && !raw_root
             .components()
             .any(|c| matches!(c, Component::ParentDir))
-        && let Ok(rel) = target.strip_prefix(raw_root)
+        && let Ok(rel) = target.strip_prefix(without_verbatim_prefix(raw_root))
     {
         return Ok(rel);
     }
@@ -299,3 +326,6 @@ fn hex_val(byte: u8) -> Option<u8> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;
