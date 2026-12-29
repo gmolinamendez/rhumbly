@@ -55,7 +55,9 @@ fn dotnet(command: &mut Command, paths: &ToolPaths<'_>) {
     let requested = env::var_os("DOTNET_ROOT").map(PathBuf::from);
     let (root, path) = paths.dotnet_path(requested.as_deref());
     if let Some(root) = root {
-        command.env("DOTNET_ROOT", root).env("PATH", path);
+        command
+            .env("DOTNET_ROOT", simplified(&root))
+            .env("PATH", path);
     }
 }
 

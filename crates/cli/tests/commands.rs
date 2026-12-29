@@ -155,6 +155,14 @@ fn json_status_names_the_reason_when_a_workspace_moves() {
     let remedy = report["remedy"].as_str().expect("root mismatch remedy");
     assert!(remedy.contains(&format!("delete {}", simplified(&index_dir).display())));
     assert!(remedy.contains("run `rhumbly init`"));
+
+    Command::new(env!("CARGO_BIN_EXE_rhumbly"))
+        .args(["search", "main", "--repo"])
+        .arg(&relocated)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("another workspace root"))
+        .stderr(predicate::str::contains(r"\?\").not());
 }
 
 #[test]

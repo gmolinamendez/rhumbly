@@ -37,7 +37,8 @@ pub(crate) fn read(root: &Path, path: &OsStr) -> (Option<String>, Option<bool>) 
     let Some(paths) = paths.as_deref().and_then(GitPaths::parse) else {
         return (None, None);
     };
-    if paths.worktree != root {
+    // Git prints the drive form of the root.
+    if paths.worktree != simplified(root) {
         return (None, None);
     }
     let dirty = dirty(&executable, &paths);
@@ -137,4 +138,37 @@ fn git(executable: &Path) -> Command {
             "core.fsmonitor=false",
         ]);
     command
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_revision_of_a_canonical_root() -> Result<(), Box<dyn std::error::Error>> {
+        let directory = tempfile::tempdir()?;
+        let root = directory.path().canonicalize()?;
+        for args in [
+            &["init", "--quiet"][..],
+            &["commit", "--allow-empty", "--quiet", "-m", "one"][..],
+        ] {
+            let status = std::process::Command::new("git")
+                .current_dir(simplified(&root))
+                .args([
+                    "-c",
+                    "user.name=test",
+                    "-c",
+                    "user.email=test@example.invalid",
+                ])
+                .args(["-c", "commit.gpgSign=false"])
+                .args(args)
+                .status()?;
+            assert!(status.success());
+        }
+        let path = std::env::var_os("PATH").ok_or("PATH is not set")?;
+        let (revision, dirty) = read(&root, &path);
+        assert_eq!(revision.map(|revision| revision.len()), Some(40));
+        assert_eq!(dirty, Some(false));
+        Ok(())
+    }
 }

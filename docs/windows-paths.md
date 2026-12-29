@@ -22,3 +22,4 @@ Limits:
   invalid URI instead of sending one that the server cannot read.
 - A server URI with a second `:` after the drive (an alternate data stream) is rejected.
 - Linux and macOS paths are unchanged.
+- `rhumbly eval truth build` is Unix-only, and its child processes are not converted.
