@@ -33,12 +33,13 @@ fn changes(
             revision: "fixture",
             bytes,
             hash: ContentHash::new(*blake3::hash(bytes).as_bytes()),
+            crlf_checkout: false,
         };
         read(&source, language, None, deadline, &mut report).expect("extract declarations")
     };
     let (old, new) = (declarations(before), declarations(after));
     let hunks: Vec<_> = if include_hunks {
-        line_hunks(before, after)
+        line_hunks(before, after, false)
             .map(|hunk| {
                 let (before, after) = hunk.expect("fixture hunk range");
                 Hunk {

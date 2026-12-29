@@ -2,7 +2,8 @@
 
 use crate::{AdapterError, ExtractLimits, names, parse, walk};
 use rhumbly_core::{ByteRange, Extraction, Language};
-use std::{collections::BTreeMap, ops::Range, sync::Arc, time::Instant};
+use rhumbly_workspace::git::lf_line_endings;
+use std::{borrow::Cow, collections::BTreeMap, ops::Range, sync::Arc, time::Instant};
 use tree_sitter::Node;
 
 /// Syntactic visibility and signature, independent of implementation text.
@@ -18,10 +19,12 @@ pub struct ContractShape {
 pub type ContractShapes = BTreeMap<(u64, u64), Arc<ContractShape>>;
 
 /// Extracts comparison-only metadata using the same bounded parse as declaration extraction.
+/// With `crlf_checkout`, signature tokens that span lines read CRLF as LF.
 pub fn extract_contracts(
     language: Language,
     source: &[u8],
     limits: &ExtractLimits,
+    crlf_checkout: bool,
 ) -> Result<(Extraction, ContractShapes), AdapterError> {
     if source.len() > limits.max_input_bytes || u32::try_from(source.len()).is_err() {
         return Err(AdapterError::InputTooLarge);
@@ -40,7 +43,8 @@ pub fn extract_contracts(
             && let Some(node) = declaration_node(tree.root_node(), symbol.range)
             && !node.has_error()
         {
-            let declaration = shape(language, node, source, limits.max_depth.min(256))?;
+            let depth = limits.max_depth.min(256);
+            let declaration = shape(language, node, source, depth, crlf_checkout)?;
             signature_bytes += declaration.signature.len();
             if signature_bytes > 32 * 1024 * 1024 {
                 break;
@@ -64,6 +68,7 @@ fn shape(
     node: Node<'_>,
     source: &[u8],
     max_depth: usize,
+    crlf_checkout: bool,
 ) -> Result<ContractShape, AdapterError> {
     let visibility = visibility(language, node, source);
     let mut signature = Vec::new();
@@ -86,11 +91,11 @@ fn shape(
             body = Some(child.byte_range());
         }
         if child.kind() != ";" {
-            append_tokens(child, source, &mut signature, max_depth)?;
+            append_tokens(child, source, &mut signature, max_depth, crlf_checkout)?;
         }
     }
     if node.child_count() == 0 {
-        append_tokens(node, source, &mut signature, max_depth)?;
+        append_tokens(node, source, &mut signature, max_depth, crlf_checkout)?;
     }
     Ok(ContractShape {
         surface: is_surface(language, node, &visibility),
@@ -232,6 +237,7 @@ fn append_tokens(
     source: &[u8],
     output: &mut Vec<u8>,
     depth: usize,
+    crlf_checkout: bool,
 ) -> Result<(), AdapterError> {
     let depth = depth.checked_sub(1).ok_or(AdapterError::ParseFailed)?;
     if node.is_extra() || matches!(node.kind(), "comment" | "line_comment" | "block_comment") {
@@ -241,18 +247,23 @@ fn append_tokens(
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             if !implementation(node, child) && child.kind() != ";" {
-                append_tokens(child, source, output, depth)?;
+                append_tokens(child, source, output, depth, crlf_checkout)?;
             }
         }
     } else if node.child_count() == 0 || node.kind().contains("string") {
         if let Some(bytes) = source.get(node.byte_range()) {
+            let bytes = if crlf_checkout {
+                lf_line_endings(bytes)
+            } else {
+                Cow::Borrowed(bytes)
+            };
             output.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
-            output.extend_from_slice(bytes);
+            output.extend_from_slice(&bytes);
         }
     } else {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
-            append_tokens(child, source, output, depth)?;
+            append_tokens(child, source, output, depth, crlf_checkout)?;
         }
     }
     Ok(())
