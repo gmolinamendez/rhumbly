@@ -16,6 +16,8 @@ pub(super) struct Source<'a> {
     pub revision: &'a str,
     pub bytes: &'a [u8],
     pub hash: ContentHash,
+    /// CRLF in `bytes` is Git's line-ending conversion, not content.
+    pub crlf_checkout: bool,
 }
 
 pub(super) struct Declaration {
@@ -28,6 +30,8 @@ pub(super) struct Declaration {
 pub(super) struct Declarations {
     pub items: Vec<Declaration>,
     complete: bool,
+    /// Compare declaration bytes with CRLF read as LF.
+    crlf_checkout: bool,
 }
 
 impl Declarations {
@@ -35,6 +39,7 @@ impl Declarations {
         Self {
             items: Vec::new(),
             complete: true,
+            crlf_checkout: false,
         }
     }
 }
@@ -48,13 +53,14 @@ pub(super) fn read(
 ) -> Result<Declarations, ImpactError> {
     let mut limits = ExtractLimits::default();
     limits.timeout = limits.timeout.min(deadline.remaining());
-    let (extraction, contracts) = match extract_contracts(language, source.bytes, &limits) {
-        Ok(result) => result,
-        Err(rhumbly_adapters::AdapterError::Timeout) if deadline.expired() => {
-            return Ok(unavailable(report, "query_timeout"));
-        }
-        Err(_) => return Ok(unavailable(report, "extraction_failed")),
-    };
+    let (extraction, contracts) =
+        match extract_contracts(language, source.bytes, &limits, source.crlf_checkout) {
+            Ok(result) => result,
+            Err(rhumbly_adapters::AdapterError::Timeout) if deadline.expired() => {
+                return Ok(unavailable(report, "query_timeout"));
+            }
+            Err(_) => return Ok(unavailable(report, "extraction_failed")),
+        };
     if extraction.dynamic_calls > 0 {
         report.note("dynamic_calls_in_changed_files");
     }
@@ -152,6 +158,7 @@ fn unavailable(report: &mut ImpactReport, detail: &'static str) -> Declarations 
     Declarations {
         items: Vec::new(),
         complete: false,
+        crlf_checkout: false,
     }
 }
 
@@ -163,6 +170,7 @@ fn from_rows(
     report: &mut ImpactReport,
 ) -> Declarations {
     let mut found = Declarations::empty();
+    found.crlf_checkout = source.crlf_checkout;
     for row in rows {
         let symbol = &row.symbol;
         let Some(range) = symbol
