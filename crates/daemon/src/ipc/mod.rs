@@ -95,6 +95,29 @@ impl Stream {
             Self::Tcp(stream) => stream.set_write_timeout(timeout).map_err(DaemonError::Ipc),
         }
     }
+
+    /// Ends a connection whose input was rejected. Closing a TCP socket with unread input resets
+    /// it, which can discard the queued error response, so read what the peer is still sending.
+    /// A Unix socket delivers the response without this.
+    pub(crate) fn finish_rejected(&mut self, idle: Duration, limit: Duration) {
+        #[cfg(unix)]
+        let _ = (idle, limit);
+        #[cfg(not(unix))]
+        {
+            let Self::Tcp(stream) = self;
+            let _ = stream.shutdown(std::net::Shutdown::Write);
+            let _ = stream.set_read_timeout(Some(idle));
+            let deadline = std::time::Instant::now() + limit;
+            let mut chunk = [0_u8; 8192];
+            let mut remaining = crate::HARD_MAX_FRAME_BYTES;
+            while remaining > 0 && std::time::Instant::now() < deadline {
+                match stream.read(&mut chunk) {
+                    Ok(read) if read > 0 => remaining = remaining.saturating_sub(read),
+                    _ => break,
+                }
+            }
+        }
+    }
 }
 
 impl Read for Stream {

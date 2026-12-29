@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 #![allow(clippy::expect_used)]
 
+mod support;
+use support::runtime_dir;
+
 use rhumbly_daemon::{
     DaemonClient, DaemonCommand, DaemonConfig, DaemonError, DaemonServer, ErrorCode,
     RequestEnvelope, SCHEMA_VERSION, SessionToken, ct_eq,
@@ -30,7 +33,7 @@ fn unauthorized_and_repo_scope_escape_are_rejected() {
     let repo = tempdir().expect("repo");
     fs::write(repo.path().join("lib.rs"), "pub fn ping() {}\n").expect("write");
     let outside = tempdir().expect("outside dir");
-    let runtime = tempdir().expect("create runtime");
+    let runtime = runtime_dir().expect("create runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/rhumbly.sock"));
     cfg.request_timeout = Duration::from_secs(5);
     let handle = DaemonServer::start(cfg).expect("start");
@@ -81,7 +84,7 @@ fn unauthorized_and_repo_scope_escape_are_rejected() {
 #[test]
 fn rejection_of_a_frame_larger_than_the_socket_buffer_still_reaches_the_client() {
     let repo = tempdir().expect("repo");
-    let runtime = tempdir().expect("create runtime");
+    let runtime = runtime_dir().expect("create runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/rhumbly.sock"));
     cfg.max_frame_bytes = 512;
     cfg.request_timeout = Duration::from_secs(5);
@@ -106,7 +109,7 @@ fn rejection_of_a_frame_larger_than_the_socket_buffer_still_reaches_the_client()
 #[test]
 fn oversized_frame_rejected_before_allocation_and_stream_recovers() {
     let repo = tempdir().expect("repo");
-    let runtime = tempdir().expect("create runtime");
+    let runtime = runtime_dir().expect("create runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/rhumbly.sock"));
     cfg.max_frame_bytes = 512;
     cfg.request_timeout = Duration::from_secs(5);
@@ -194,7 +197,7 @@ fn slow_loris_frame_read_enforces_wall_clock_deadline() {
 fn token_file_rejects_loose_permissions_and_replaces_existing_file() {
     use std::os::unix::fs::PermissionsExt;
 
-    let base = tempdir().expect("base");
+    let base = runtime_dir().expect("base");
     let run_dir = base.path().join("run");
     fs::create_dir(&run_dir).expect("mkdir");
     fs::set_permissions(&run_dir, fs::Permissions::from_mode(0o700)).expect("chmod 0700");
@@ -221,7 +224,7 @@ fn slow_loris_client_is_disconnected_at_request_deadline() {
     use std::os::unix::net::UnixStream;
 
     let repo = tempdir().expect("repo");
-    let runtime = tempdir().expect("create runtime");
+    let runtime = runtime_dir().expect("create runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/slow.sock"));
     cfg.request_timeout = Duration::from_millis(120);
     cfg.idle_timeout = Duration::from_secs(5);
@@ -254,7 +257,7 @@ fn unix_refuses_insecure_dir_symlinks_and_active_or_regular_paths() {
     use std::os::unix::net::UnixListener;
 
     let repo = tempdir().expect("repo");
-    let base = tempdir().expect("base");
+    let base = runtime_dir().expect("base");
 
     let insecure_dir = base.path().join("insecure");
     fs::create_dir(&insecure_dir).expect("mkdir");
@@ -321,7 +324,7 @@ fn unix_refuses_insecure_dir_symlinks_and_active_or_regular_paths() {
 #[test]
 fn idle_timeout_stops_daemon_and_cleans_socket() {
     let repo = tempdir().expect("repo");
-    let runtime = tempdir().expect("runtime");
+    let runtime = runtime_dir().expect("runtime");
     let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/idle.sock"));
     cfg.idle_timeout = Duration::from_millis(80);
     cfg.request_timeout = Duration::from_secs(1);
@@ -332,4 +335,57 @@ fn idle_timeout_stops_daemon_and_cleans_socket() {
 
     handle.wait().expect("wait for idle shutdown");
     assert!(!sock.exists());
+}
+
+#[test]
+fn a_wrong_token_cannot_stop_the_daemon() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/auth.sock"));
+    let handle = DaemonServer::start(cfg).expect("start");
+
+    for wrong in ["", "wrong-token"] {
+        let mut client = DaemonClient::connect(handle.socket_path(), wrong).expect("connect");
+        let response = client.shutdown().expect("response");
+        assert_eq!(response.error.expect("err").code, ErrorCode::Unauthorized);
+    }
+    assert!(handle.is_running());
+    handle.shutdown().expect("shutdown");
+}
+
+#[test]
+fn a_second_daemon_cannot_take_over_a_running_one() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let config = DaemonConfig::new(repo.path(), runtime.path().join("run/one.sock"));
+    let first = DaemonServer::start(config.clone()).expect("start");
+
+    let second = DaemonServer::start(config).err().expect("must refuse");
+    assert!(matches!(second, DaemonError::UnsafePath { .. }), "{second}");
+
+    let mut client =
+        DaemonClient::connect(first.socket_path(), first.token().as_str()).expect("connect");
+    assert!(client.ping().expect("ping").ok);
+    drop(client);
+    first.shutdown().expect("shutdown");
+}
+
+#[test]
+fn a_silent_or_dropped_connection_does_not_stop_the_daemon() {
+    let repo = tempdir().expect("repo");
+    let runtime = runtime_dir().expect("runtime");
+    let mut cfg = DaemonConfig::new(repo.path(), runtime.path().join("run/drop.sock"));
+    cfg.request_timeout = Duration::from_millis(100);
+    let handle = DaemonServer::start(cfg).expect("start");
+
+    for _ in 0..20 {
+        drop(DaemonClient::connect(handle.socket_path(), "x").expect("connect"));
+    }
+    let _silent = DaemonClient::connect(handle.socket_path(), "x").expect("connect");
+    std::thread::sleep(Duration::from_millis(250));
+
+    let mut client =
+        DaemonClient::connect(handle.socket_path(), handle.token().as_str()).expect("reconnect");
+    assert!(client.ping().expect("ping").ok);
+    drop(client);
 }
