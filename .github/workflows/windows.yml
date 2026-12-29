@@ -1,7 +1,6 @@
 name: Windows
 
-# Windows is not supported yet. The `test` job shows what is missing and never blocks a pull request.
-# The `smoke` job keeps fixed Windows bugs fixed, so it fails the run.
+# Both jobs fail the run, so fixed Windows behavior stays fixed.
 on:
   push:
     branches: [main]
@@ -16,10 +15,12 @@ concurrency:
 
 jobs:
   test:
-    name: build and test (not supported yet)
+    name: clippy and test
     runs-on: windows-2025
     timeout-minutes: 45
-    continue-on-error: true
+    env:
+      # Hosted runners have no SCIP indexers, so those parity rows are skipped.
+      RHUMBLY_PARITY_REQUIRE_SCIP: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +28,7 @@ jobs:
       - name: Install pinned toolchain (rust-toolchain.toml)
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build --workspace --locked --keep-going
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --locked --no-fail-fast
 
