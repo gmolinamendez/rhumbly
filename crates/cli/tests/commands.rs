@@ -253,3 +253,37 @@ fn index_and_status_report_directories_cut_by_the_depth_limit() {
     );
     assert_eq!(json_report("status", directory.path())["too_deep"], 1);
 }
+
+#[test]
+fn help_shows_examples() {
+    let mut help = Command::new(env!("CARGO_BIN_EXE_rhumbly"));
+    let mut assert = help.arg("help").assert().success();
+    for command in [
+        "init", "index", "symbol", "callers", "search", "impact", "context", "update",
+    ] {
+        assert = assert.stdout(predicate::str::contains(format!("  rhumbly {command}")));
+    }
+}
+
+#[test]
+fn update_without_cargo_fails_and_keeps_the_binary() {
+    let directory = tempdir().expect("create bin directory");
+    // A copy, because `update` moves the running binary on Windows.
+    let executable = directory
+        .path()
+        .join(format!("rhumbly{}", std::env::consts::EXE_SUFFIX));
+    fs::copy(env!("CARGO_BIN_EXE_rhumbly"), &executable).expect("copy binary");
+
+    Command::new(&executable)
+        .arg("update")
+        .env("PATH", directory.path().join("no-cargo"))
+        .assert()
+        .failure()
+        .stdout(predicate::str::is_empty())
+        .stderr(predicate::str::contains("cargo was not found"));
+
+    assert_eq!(
+        fs::read(&executable).expect("read copy"),
+        fs::read(env!("CARGO_BIN_EXE_rhumbly")).expect("read binary")
+    );
+}

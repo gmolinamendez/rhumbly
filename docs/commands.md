@@ -4,6 +4,8 @@ Run `rhumbly <command> --help` for exact options. Use `--format compact` for ter
 
 | Task | Commands |
 | --- | --- |
+| Show usage and examples | `rhumbly help`, `rhumbly help COMMAND` |
+| Update Rhumbly (uses the network) | `rhumbly update` runs `cargo install --locked --git https://github.com/pacheco20222/rhumbly --branch main rhumbly-cli`. It needs cargo and installs into cargo's bin directory. On Windows, restart running Rhumbly servers and watchers afterwards. |
 | Prepare and monitor an index | `rhumbly init`, `rhumbly index`, `rhumbly status --coverage`, `rhumbly watch` |
 | Find text, paths, or syntax | `rhumbly search PATTERN --mode literal`. Other modes include `regex`, `path`, and `ast`. Pass `--path GLOB` in any mode; for AST search, pass `--language` with `rust`, `csharp`, `php`, `typescript`, `javascript`, `python`, or `go`. [AST search](search-ast.md) |
 | Find definitions and call sites | `rhumbly symbol QUERY`, `rhumbly refs QUERY` |

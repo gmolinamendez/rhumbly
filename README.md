@@ -78,6 +78,15 @@ You need Git and [Rust](https://rustup.rs). There is no released package: build 
 cargo install --locked --path crates/cli
 ```
 
+The command is the same in PowerShell, cmd and Git Bash. It installs `rhumbly` into `~/.cargo/bin` (`%USERPROFILE%\.cargo\bin` on Windows), which rustup adds to `PATH`. Open a new terminal after installing Rust, then check which binary runs:
+
+| Shell | Check |
+| --- | --- |
+| PowerShell, cmd | `where.exe rhumbly` |
+| Git Bash, Linux, macOS | `command -v rhumbly` |
+
+Later, `rhumbly update` installs the latest `main` from GitHub with cargo. It uses the network.
+
 Then, in any repository you want to explore:
 
 ```sh
