@@ -5,6 +5,19 @@ use rhumbly_search::{
 };
 use std::time::Duration;
 
+/// Shown below the command list by `rhumbly help`.
+pub(crate) const EXAMPLES: &str = "Examples:
+  rhumbly init                              create the index for this repository
+  rhumbly index                             index the current files
+  rhumbly symbol TokenStore.refresh         find a definition
+  rhumbly callers TokenStore.refresh        find who calls it
+  rhumbly search \"refresh token\"            search paths and contents
+  rhumbly impact --base HEAD                see what your changes affect
+  rhumbly context \"Fix refresh races\"       gather source for a task
+  rhumbly update                            install the latest version (uses the network)
+
+Run `rhumbly help <COMMAND>` for the options of a command.";
+
 #[derive(Args)]
 pub(crate) struct SearchArgs {
     /// Text, regex, path fragment or Tree-sitter S-expression to find.
