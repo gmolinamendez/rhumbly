@@ -9,7 +9,8 @@ use tempfile::{TempDir, tempdir_in};
 fn secure_dir() -> TempDir {
     let parent = std::env::var_os("RHUMBLY_TEST_SECURE_TOOL_DIR")
         .or_else(|| std::env::var_os("HOME"))
-        .expect("set RHUMBLY_TEST_SECURE_TOOL_DIR or HOME to a trusted directory");
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .expect("set RHUMBLY_TEST_SECURE_TOOL_DIR, HOME or USERPROFILE to a trusted directory");
     tempdir_in(parent).expect("create trusted trace fixture")
 }
 

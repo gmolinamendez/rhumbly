@@ -5,6 +5,7 @@ use std::{fs, path::Path};
 
 use assert_cmd::Command;
 use predicates::prelude::*;
+use rhumbly_core::simplified;
 use serde_json::Value;
 use tempfile::tempdir;
 
@@ -152,8 +153,16 @@ fn json_status_names_the_reason_when_a_workspace_moves() {
         .expect("canonical relocated path")
         .join(".rhumbly");
     let remedy = report["remedy"].as_str().expect("root mismatch remedy");
-    assert!(remedy.contains(&format!("delete {}", index_dir.display())));
+    assert!(remedy.contains(&format!("delete {}", simplified(&index_dir).display())));
     assert!(remedy.contains("run `rhumbly init`"));
+
+    Command::new(env!("CARGO_BIN_EXE_rhumbly"))
+        .args(["search", "main", "--repo"])
+        .arg(&relocated)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("another workspace root"))
+        .stderr(predicate::str::contains(r"\?\").not());
 }
 
 #[test]
@@ -169,7 +178,36 @@ fn compact_init_displays_real_paths() {
     rhumbly("init", &repo, "compact")
         .assert()
         .success()
-        .stdout(predicate::str::contains(format!(" {} ", repo.display())));
+        .stdout(predicate::str::contains(format!(
+            " {} ",
+            simplified(&repo).display()
+        )));
+}
+
+#[test]
+fn output_never_shows_verbatim_windows_paths() {
+    let directory = tempdir().expect("create workspace");
+    let repo = directory.path().canonicalize().expect("canonical path");
+    for format in ["compact", "json"] {
+        rhumbly("init", &repo, format)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains(r"\?\").not())
+            .stdout(predicate::str::contains(r"\\?\\").not());
+    }
+    let report = json_report("init", &repo);
+    assert_eq!(
+        report["workspace_root"].as_str().map(Path::new),
+        Some(simplified(&repo))
+    );
+    // The stored root stays canonical, so the index still belongs to this workspace.
+    assert_eq!(
+        json_report("index", simplified(&repo))["schema"],
+        "rhumbly.index.v1"
+    );
+    rhumbly("doctor", simplified(&repo), "compact")
+        .assert()
+        .success();
 }
 
 #[test]
@@ -252,4 +290,38 @@ fn index_and_status_report_directories_cut_by_the_depth_limit() {
         1
     );
     assert_eq!(json_report("status", directory.path())["too_deep"], 1);
+}
+
+#[test]
+fn help_shows_examples() {
+    let mut help = Command::new(env!("CARGO_BIN_EXE_rhumbly"));
+    let mut assert = help.arg("help").assert().success();
+    for command in [
+        "init", "index", "symbol", "callers", "search", "impact", "context", "update",
+    ] {
+        assert = assert.stdout(predicate::str::contains(format!("  rhumbly {command}")));
+    }
+}
+
+#[test]
+fn update_without_cargo_fails_and_keeps_the_binary() {
+    let directory = tempdir().expect("create bin directory");
+    // A copy, because `update` moves the running binary on Windows.
+    let executable = directory
+        .path()
+        .join(format!("rhumbly{}", std::env::consts::EXE_SUFFIX));
+    fs::copy(env!("CARGO_BIN_EXE_rhumbly"), &executable).expect("copy binary");
+
+    Command::new(&executable)
+        .arg("update")
+        .env("PATH", directory.path().join("no-cargo"))
+        .assert()
+        .failure()
+        .stdout(predicate::str::is_empty())
+        .stderr(predicate::str::contains("cargo was not found"));
+
+    assert_eq!(
+        fs::read(&executable).expect("read copy"),
+        fs::read(env!("CARGO_BIN_EXE_rhumbly")).expect("read binary")
+    );
 }

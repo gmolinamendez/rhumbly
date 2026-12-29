@@ -144,7 +144,9 @@ fn execute_command(
             ResponsePayload::Pong {
                 pid: std::process::id(),
                 uptime_ms: u64::try_from(ctx.started_at.elapsed().as_millis()).unwrap_or(u64::MAX),
-                repo_root: ctx.config.repo_root.display().to_string(),
+                repo_root: rhumbly_core::simplified(&ctx.config.repo_root)
+                    .display()
+                    .to_string(),
             },
         ),
         DaemonCommand::Status => run_status(req_id, target_root),

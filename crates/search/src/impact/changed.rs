@@ -4,7 +4,7 @@ use rhumbly_core::{ContentHash, Freshness, RelativePath};
 use rhumbly_store::CallSnapshot;
 use rhumbly_workspace::{
     PathPresence, WalkLimits, WalkOutcome, WalkedFile, Workspace,
-    git::{BaseFiles, BaseTree, BlobId, DeletedScope},
+    git::{BaseFiles, BaseTree, BlobId, DeletedScope, WorktreeComparer, WorktreeContent},
     open_regular_file, path_presence, stamps,
 };
 use std::{collections::BTreeSet, io::Read};
@@ -20,6 +20,7 @@ pub(super) struct Comparison<'a, 'index> {
     report: &'a mut ImpactReport,
     limits: WalkLimits,
     scope: DeletedScope<'a>,
+    comparer: WorktreeComparer<'a>,
     bytes_read: u64,
 }
 
@@ -42,6 +43,7 @@ impl<'a, 'index> Comparison<'a, 'index> {
             report,
             limits,
             scope: DeletedScope::new(workspace, base)?,
+            comparer: base.worktree_comparer(),
             bytes_read: 0,
         })
     }
@@ -197,12 +199,19 @@ impl<'a, 'index> Comparison<'a, 'index> {
         if !fresh && self.snapshot.is_some() {
             self.stale();
         }
-        if let Some(id) = old
-            && self.base.matches(id, &bytes)?
-        {
+        let content = match old {
+            Some(id) => self.comparer.compare(&now.path, id, &bytes)?,
+            None => WorktreeContent::Modified,
+        };
+        if content == WorktreeContent::Unchanged {
             return Ok(true);
         }
-        let current = Current { bytes, hash, fresh };
+        let current = Current {
+            bytes,
+            hash,
+            fresh,
+            crlf_checkout: content == WorktreeContent::ModifiedCrlfCheckout,
+        };
         self.changed(&now.path, old, Some(current), roots)
     }
 
@@ -243,6 +252,7 @@ struct Current {
     bytes: Vec<u8>,
     hash: ContentHash,
     fresh: bool,
+    crlf_checkout: bool,
 }
 
 fn read_current(workspace: &Workspace, now: &WalkedFile, max: u64) -> Option<Vec<u8>> {

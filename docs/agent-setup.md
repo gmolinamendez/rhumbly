@@ -69,7 +69,9 @@ export PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"
 
 ### Update Rhumbly
 
-From the Rhumbly checkout, update the source, reinstall the CLI, and copy the skill again. For a global Claude Code setup:
+`rhumbly update` installs the latest `main` from GitHub with cargo, which uses the network. It does not copy the skill.
+
+To update from your checkout instead, or to update the skill, go to the Rhumbly checkout, update the source, reinstall the CLI, and copy the skill again. For a global Claude Code setup:
 
 ```sh
 git pull --ff-only

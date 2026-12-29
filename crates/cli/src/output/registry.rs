@@ -1,4 +1,4 @@
-use super::{Output, escaped};
+use super::{Output, escaped, escaped_path};
 use rhumbly_workspace::registry::{REGISTRY_SCHEMA_VERSION, RegisteredRepo, RepoId, RepoKind};
 use serde::Serialize;
 use std::{fmt::Write as _, io::Write, path::Path};
@@ -13,7 +13,7 @@ impl<W: Write> Output<W> {
             "registry add: {}  {}  {}{}",
             escaped(repo.id.as_str()),
             repo.kind.as_str(),
-            escaped(&repo.root.to_string_lossy()),
+            escaped_path(&repo.root),
             format_label(repo.label.as_deref()),
         );
         self.emit(
@@ -37,7 +37,7 @@ impl<W: Write> Output<W> {
             "registry remove: {}  {}  {}{}{}",
             escaped(repo.id.as_str()),
             repo.kind.as_str(),
-            escaped(&repo.root.to_string_lossy()),
+            escaped_path(&repo.root),
             format_label(repo.label.as_deref()),
             if purged { "  Rhumbly index purged" } else { "" },
         );
@@ -65,7 +65,7 @@ impl<W: Write> Output<W> {
                 "{}  {}  {}{}",
                 escaped(repo.id.as_str()),
                 repo.kind.as_str(),
-                escaped(&repo.root.to_string_lossy()),
+                escaped_path(&repo.root),
                 format_label(repo.label.as_deref()),
             );
         }
@@ -94,6 +94,7 @@ fn format_label(label: Option<&str>) -> String {
 #[derive(Serialize)]
 struct RegistryMutationFields<'a> {
     schema_version: u32,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     registry: &'a Path,
     repo: RepoFields<'a>,
 }
@@ -101,6 +102,7 @@ struct RegistryMutationFields<'a> {
 #[derive(Serialize)]
 struct RegistryRemoveFields<'a> {
     schema_version: u32,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     registry: &'a Path,
     purged: bool,
     removed: RepoFields<'a>,
@@ -109,6 +111,7 @@ struct RegistryRemoveFields<'a> {
 #[derive(Serialize)]
 struct RegistryListFields<'a> {
     schema_version: u32,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     registry: &'a Path,
     count: usize,
     repos: Vec<RepoFields<'a>>,
@@ -117,6 +120,7 @@ struct RegistryListFields<'a> {
 #[derive(Serialize)]
 struct RepoFields<'a> {
     id: &'a RepoId,
+    #[serde(serialize_with = "rhumbly_core::serialize_simplified")]
     root: &'a Path,
     kind: RepoKind,
     #[serde(skip_serializing_if = "Option::is_none")]

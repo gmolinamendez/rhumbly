@@ -39,7 +39,7 @@ pub enum ContextError {
     /// The index belongs to another canonical workspace root.
     #[error(
         "index belongs to another workspace root; delete {} and run `rhumbly init`",
-        .0.display()
+        rhumbly_core::simplified(.0).display()
     )]
     RootMismatch(PathBuf),
     /// The expansion handle is not a well-formed Rhumbly handle.

@@ -28,6 +28,7 @@ fn tool_path_ignores_relative_workspace_and_symlinked_workspace_entries() -> io:
 fn secure_tempdir() -> io::Result<tempfile::TempDir> {
     let parent = env::var_os("RHUMBLY_TEST_SECURE_TOOL_DIR")
         .or_else(|| env::var_os("HOME"))
+        .or_else(|| env::var_os("USERPROFILE"))
         .ok_or_else(|| {
             io::Error::other(
                 "set RHUMBLY_TEST_SECURE_TOOL_DIR to a writable path with secure ancestors",

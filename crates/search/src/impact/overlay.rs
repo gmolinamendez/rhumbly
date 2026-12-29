@@ -105,6 +105,7 @@ impl Overlay {
             path: &record.path,
             revision: "worktree",
             bytes: &bytes,
+            crlf_checkout: false,
             hash,
         };
         let extractor = extractor.id().as_str();

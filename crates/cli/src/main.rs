@@ -29,9 +29,10 @@ mod symbol;
 mod tests_cmd;
 mod traces;
 mod ui;
+mod update;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use cli_args::SearchArgs;
+use cli_args::{EXAMPLES, SearchArgs};
 pub(crate) use cli_args::{TimeoutArg, timeout_seconds};
 use output::{Output, OutputFormat};
 pub(crate) use rhumbly_search::{
@@ -49,7 +50,7 @@ use std::{
 };
 
 #[derive(Parser)]
-#[command(about = "Maintain the local Rhumbly workspace index", version)]
+#[command(about = "Maintain the local Rhumbly workspace index", version, after_help = EXAMPLES)]
 struct Cli {
     /// Directory from which Rhumbly discovers the workspace.
     #[arg(long, global = true, default_value = ".")]
@@ -152,6 +153,8 @@ enum Command {
     Traces(traces::TraceCommand),
     /// Validate a versioned JSONL snapshot file for a repository scope.
     Import(import::ImportArgs),
+    /// Install the latest main from GitHub with cargo (uses the network).
+    Update,
 }
 
 fn bounded(text: &str, max: usize) -> Result<usize, String> {
@@ -256,6 +259,7 @@ fn execute(
         Command::Traces(args) => args.run(&cli.repo, output)?,
         Command::Import(args) => args.run(output)?,
         Command::Search(args) => run_search(&cli.repo, args, output)?,
+        Command::Update => update::run(output)?,
     }
     Ok(())
 }

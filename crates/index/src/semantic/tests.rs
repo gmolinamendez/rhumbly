@@ -42,7 +42,7 @@ fn detects_manifests_and_filters_languages() -> Result<(), Box<dyn std::error::E
     plan::add_dotnet_projects(&mut command, &workspace.root, &files)?;
     assert_eq!(
         command.get_args().collect::<Vec<_>>(),
-        [workspace.root.join("nested/App.csproj").as_os_str()]
+        [rhumbly_core::simplified(&workspace.root.join("nested/App.csproj")).as_os_str()]
     );
     assert_eq!(
         plans

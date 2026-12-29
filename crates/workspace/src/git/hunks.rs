@@ -1,15 +1,24 @@
+use super::lf_line_endings;
 use rhumbly_core::ByteRange;
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 /// Maps changed lines to half-open byte ranges, retaining newline bytes in each token.
+/// With `crlf_checkout`, CRLF in `after` does not differ from LF. Ranges stay in `after`.
 pub fn line_hunks(
     before: &[u8],
     after: &[u8],
+    crlf_checkout: bool,
 ) -> impl Iterator<Item = Option<(ByteRange, ByteRange)>> {
     use gix::diff::blob::{Algorithm, Diff, InternedInput};
     let before_starts = line_boundaries(before);
     let after_starts = line_boundaries(after);
-    let input = InternedInput::new(before, after);
+    // The conversion keeps every line, so line numbers match the real bytes.
+    let compared = if crlf_checkout {
+        lf_line_endings(after)
+    } else {
+        Cow::Borrowed(after)
+    };
+    let input = InternedInput::new(before, compared.as_ref());
     let diff = Diff::compute(Algorithm::Histogram, &input);
     diff.hunks()
         .map(|hunk| {

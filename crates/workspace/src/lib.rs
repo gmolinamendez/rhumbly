@@ -85,7 +85,7 @@ impl Workspace {
 #[derive(Debug, Error)]
 pub enum WorkspaceError {
     /// An input path could not be accessed.
-    #[error("could not access {path:?}")]
+    #[error("could not access {:?}", rhumbly_core::simplified(path))]
     Io {
         /// The path being accessed.
         path: PathBuf,
@@ -94,10 +94,13 @@ pub enum WorkspaceError {
         source: io::Error,
     },
     /// The start path is not a directory.
-    #[error("workspace path {0:?} is not a directory")]
+    #[error("workspace path {:?} is not a directory", rhumbly_core::simplified(.0))]
     NotDirectory(PathBuf),
     /// Git discovery encountered an error.
-    #[error("could not discover Git workspace at {path:?}")]
+    #[error(
+        "could not discover Git workspace at {:?}",
+        rhumbly_core::simplified(path)
+    )]
     Git {
         /// The discovery start path.
         path: PathBuf,
@@ -106,7 +109,7 @@ pub enum WorkspaceError {
         source: gix::Error,
     },
     /// Git metadata points outside a supported workspace layout.
-    #[error("untrusted Git repository layout at {0:?}")]
+    #[error("untrusted Git repository layout at {:?}", rhumbly_core::simplified(.0))]
     UntrustedRepositoryLayout(PathBuf),
     /// Git provided an invalid revision.
     #[error("invalid workspace revision")]
