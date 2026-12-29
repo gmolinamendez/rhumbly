@@ -46,7 +46,9 @@ impl Plan {
             Language::Go => {}
             Language::Php => return,
         }
-        command.arg("--output").arg(output);
+        command
+            .arg("--output")
+            .arg(rhumbly_core::simplified(output));
     }
 }
 
@@ -123,7 +125,7 @@ pub(super) fn add_dotnet_projects(
             remaining = remaining
                 .checked_sub(path.as_os_str().len() + 1)
                 .ok_or_else(|| std::io::Error::other("C# manifest arguments exceed 64 KiB"))?;
-            command.arg(path);
+            command.arg(rhumbly_core::simplified(&path));
         }
     }
     Ok(())

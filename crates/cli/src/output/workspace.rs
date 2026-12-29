@@ -1,4 +1,4 @@
-use super::{Output, escaped};
+use super::{Output, escaped, escaped_path};
 use rhumbly_workspace::{WorkspaceTopology, WorktreeKind};
 use std::{fmt, io::Write};
 
@@ -17,11 +17,7 @@ struct Compact<'a>(&'a WorkspaceTopology);
 impl fmt::Display for Compact<'_> {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         let report = self.0;
-        write!(
-            out,
-            "workspace: {}",
-            escaped(&report.root.to_string_lossy())
-        )?;
+        write!(out, "workspace: {}", escaped_path(&report.root))?;
         if let Some(git) = &report.git {
             let kind = match git.kind {
                 WorktreeKind::Main => "git main",

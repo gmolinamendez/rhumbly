@@ -1,5 +1,5 @@
 //! CLI transport for the development evaluation harness.
-use crate::output::{Output, escaped};
+use crate::output::{Output, escaped_path};
 use clap::{Subcommand, ValueEnum};
 use rhumbly_eval::{DEV_NOTICE, RunOptions, Suite, ToolName};
 use serde_json::json;
@@ -145,11 +145,8 @@ impl RunArgs {
         };
         output.emit(
             "rhumbly.eval.run.v1",
-            json!({"signal": rhumbly_eval::SIGNAL, "out": artifacts}),
-            format_args!(
-                "development artifacts {}",
-                escaped(&artifacts.to_string_lossy())
-            ),
+            json!({"signal": rhumbly_eval::SIGNAL, "out": rhumbly_core::simplified(&artifacts)}),
+            format_args!("development artifacts {}", escaped_path(&artifacts)),
         )
     }
 }

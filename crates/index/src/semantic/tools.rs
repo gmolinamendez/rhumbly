@@ -203,6 +203,7 @@ fn join_search<'a>(entries: impl IntoIterator<Item = &'a Path>) -> OsString {
     let joined = env::join_paths(
         entries
             .into_iter()
+            .map(rhumbly_core::simplified)
             .filter(|path| env::join_paths([path]).is_ok()),
     );
     joined

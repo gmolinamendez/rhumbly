@@ -213,9 +213,13 @@ fn identifier_patterns(task: &str) -> BTreeSet<String> {
 }
 
 fn configure_search(command: &mut Command, root: &Path, patterns: &BTreeSet<String>, corpus: bool) {
-    command
-        .current_dir(root)
-        .args(["--no-config", "--fixed-strings", "--json", "--sort", "path"]);
+    command.current_dir(rhumbly_core::simplified(root)).args([
+        "--no-config",
+        "--fixed-strings",
+        "--json",
+        "--sort",
+        "path",
+    ]);
     if !corpus {
         command.arg("--no-ignore");
     }

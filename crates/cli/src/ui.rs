@@ -1,4 +1,4 @@
-use crate::{daemon::write_new_token, output::escaped};
+use crate::{daemon::write_new_token, output::escaped_path};
 use rhumbly_ui::{UiConfig, UiServer};
 use std::{
     path::{Path, PathBuf},
@@ -25,7 +25,7 @@ impl UiArgs {
         let handle = UiServer::bind(UiConfig::new(root, self.port))?.start()?;
         if let Some(path) = self.token_file {
             write_new_token(&path, handle.token().as_str())?;
-            eprintln!("ui: token file {}", escaped(&path.to_string_lossy()));
+            eprintln!("ui: token file {}", escaped_path(&path));
         } else {
             eprintln!("ui: session token {}", handle.token().as_str());
         }

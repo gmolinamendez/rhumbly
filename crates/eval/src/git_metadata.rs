@@ -1,5 +1,6 @@
 //! Read-only Git metadata without enabling repository-configured status filters.
 use crate::{environment::probe, process, scratch::Scratch};
+use rhumbly_core::simplified;
 use std::{
     ffi::OsStr,
     fs::{self, File},
@@ -21,7 +22,7 @@ pub(crate) fn read(root: &Path, path: &OsStr) -> (Option<String>, Option<bool>) 
     else {
         return (None, None);
     };
-    let paths = probe(git(&executable).current_dir(root).args([
+    let paths = probe(git(&executable).current_dir(simplified(root)).args([
         "rev-parse",
         "--path-format=absolute",
         "--show-toplevel",
@@ -36,7 +37,8 @@ pub(crate) fn read(root: &Path, path: &OsStr) -> (Option<String>, Option<bool>) 
     let Some(paths) = paths.as_deref().and_then(GitPaths::parse) else {
         return (None, None);
     };
-    if paths.worktree != root {
+    // Git prints the drive form of the root.
+    if paths.worktree != simplified(root) {
         return (None, None);
     }
     let dirty = dirty(&executable, &paths);
@@ -82,11 +84,11 @@ fn dirty(executable: &Path, paths: &GitPaths<'_>) -> Option<bool> {
     copy_exclude(paths.exclude, directory).ok()?;
     let output = probe(
         git(executable)
-            .current_dir(paths.worktree)
-            .env("GIT_DIR", directory)
-            .env("GIT_INDEX_FILE", paths.index)
-            .env("GIT_OBJECT_DIRECTORY", paths.objects)
-            .env("GIT_WORK_TREE", paths.worktree)
+            .current_dir(simplified(paths.worktree))
+            .env("GIT_DIR", simplified(directory))
+            .env("GIT_INDEX_FILE", simplified(paths.index))
+            .env("GIT_OBJECT_DIRECTORY", simplified(paths.objects))
+            .env("GIT_WORK_TREE", simplified(paths.worktree))
             .args([
                 "status",
                 "--porcelain=v1",
@@ -136,4 +138,37 @@ fn git(executable: &Path) -> Command {
             "core.fsmonitor=false",
         ]);
     command
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_revision_of_a_canonical_root() -> Result<(), Box<dyn std::error::Error>> {
+        let directory = tempfile::tempdir()?;
+        let root = directory.path().canonicalize()?;
+        for args in [
+            &["init", "--quiet"][..],
+            &["commit", "--allow-empty", "--quiet", "-m", "one"][..],
+        ] {
+            let status = std::process::Command::new("git")
+                .current_dir(simplified(&root))
+                .args([
+                    "-c",
+                    "user.name=test",
+                    "-c",
+                    "user.email=test@example.invalid",
+                ])
+                .args(["-c", "commit.gpgSign=false"])
+                .args(args)
+                .status()?;
+            assert!(status.success());
+        }
+        let path = std::env::var_os("PATH").ok_or("PATH is not set")?;
+        let (revision, dirty) = read(&root, &path);
+        assert_eq!(revision.map(|revision| revision.len()), Some(40));
+        assert_eq!(dirty, Some(false));
+        Ok(())
+    }
 }

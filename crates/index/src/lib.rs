@@ -114,7 +114,7 @@ pub enum IndexError {
     #[error("index store operation failed")]
     Store(#[from] StoreError),
     /// Filesystem access failed.
-    #[error("could not access {path:?}")]
+    #[error("could not access {:?}", rhumbly_core::simplified(path))]
     Io {
         /// Path involved in the failure.
         path: PathBuf,
@@ -127,8 +127,10 @@ pub enum IndexError {
     IndexLocked,
     /// The index belongs to another canonical workspace root.
     #[error(
-        "index belongs to {stored:?}, but the discovered workspace root is {actual:?}. To recover, delete {} and run `rhumbly init`",
-        index_dir.display()
+        "index belongs to {:?}, but the discovered workspace root is {:?}. To recover, delete {} and run `rhumbly init`",
+        rhumbly_core::simplified(Path::new(stored)),
+        rhumbly_core::simplified(actual),
+        rhumbly_core::simplified(index_dir).display()
     )]
     RootMismatch {
         /// The root previously recorded in the index.
@@ -144,7 +146,7 @@ pub enum IndexError {
     #[error("indexing would read more than the {0} byte total limit")]
     TotalBytesExceeded(u64),
     /// SQLite root metadata requires a UTF-8 workspace path.
-    #[error("workspace root is not valid UTF-8: {0:?}")]
+    #[error("workspace root is not valid UTF-8: {:?}", rhumbly_core::simplified(.0))]
     InvalidRoot(PathBuf),
     /// `rhumbly watch` was started before any generation was published.
     #[error("no published generation; run `rhumbly index`")]
@@ -156,7 +158,10 @@ pub enum IndexError {
     #[error("the filesystem watcher stopped")]
     WatchStopped,
     /// The filesystem watcher could not be started.
-    #[error("could not watch the workspace at {path:?}")]
+    #[error(
+        "could not watch the workspace at {:?}",
+        rhumbly_core::simplified(path)
+    )]
     Watch {
         /// Workspace root that could not be watched.
         path: PathBuf,
@@ -168,7 +173,7 @@ pub enum IndexError {
     #[error("internal indexer error")]
     Internal,
     /// The private index path has an unexpected type.
-    #[error("expected a real {expected} at {path:?}")]
+    #[error("expected a real {expected} at {:?}", rhumbly_core::simplified(path))]
     UnexpectedType {
         /// Path involved in the failure.
         path: PathBuf,
@@ -176,7 +181,7 @@ pub enum IndexError {
         expected: &'static str,
     },
     /// A purge target is outside the expected Rhumbly-owned index location or is a symlink.
-    #[error("refusing to purge unowned or symlinked index path {0:?}")]
+    #[error("refusing to purge unowned or symlinked index path {:?}", rhumbly_core::simplified(.0))]
     UnsafePurgePath(PathBuf),
 }
 

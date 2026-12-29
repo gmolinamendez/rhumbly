@@ -235,7 +235,7 @@ pub enum SearchError {
     /// The index belongs to another canonical workspace root.
     #[error(
         "index belongs to another workspace root; delete {} and run `rhumbly init`",
-        .0.display()
+        rhumbly_core::simplified(.0).display()
     )]
     RootMismatch(PathBuf),
     /// The pattern is longer than [`crate::MAX_PATTERN_BYTES`].

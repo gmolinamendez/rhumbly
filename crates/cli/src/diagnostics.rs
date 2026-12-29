@@ -1,4 +1,4 @@
-use crate::output::escaped;
+use crate::output::escaped_path;
 use rhumbly_core::Language;
 use rhumbly_search::{Skipped, symbols::LanguageCoverage};
 use std::{collections::BTreeMap, path::Path};
@@ -25,7 +25,7 @@ impl SnapshotNotes<'_> {
             eprintln!(
                 "warning: skipped {} invalid index entries; delete {} and run `rhumbly index`",
                 self.skipped.invalid_index_entries,
-                escaped(&self.index_dir.to_string_lossy())
+                escaped_path(self.index_dir)
             );
         }
         for (language, coverage) in self.coverage {

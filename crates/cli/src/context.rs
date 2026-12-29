@@ -63,7 +63,7 @@ fn warn(request: &ContextRequest, report: &ContextReport, byte_budget: bool) {
         eprintln!(
             "warning: skipped {} invalid index entries; delete {} and run `rhumbly index`",
             skipped.invalid_index_entries,
-            crate::output::escaped(&report.index_dir.to_string_lossy())
+            crate::output::escaped_path(&report.index_dir)
         );
     }
     if report.partial_reasons.contains(&"generation_changed") {
