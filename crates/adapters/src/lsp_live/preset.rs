@@ -106,6 +106,8 @@ impl LspServerPreset {
                 "PATH",
                 "HOME",
                 "USERPROFILE",
+                // Go finds its default build cache here on Windows.
+                "LOCALAPPDATA",
                 "SystemRoot",
                 "TMPDIR",
                 "TEMP",
