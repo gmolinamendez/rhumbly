@@ -1,6 +1,8 @@
 #![allow(clippy::expect_used)]
 
-use super::{create_private_file, inherited_environment};
+#[cfg(unix)]
+use super::create_private_file;
+use super::inherited_environment;
 use std::ffi::OsString;
 
 #[test]

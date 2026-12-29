@@ -2,12 +2,14 @@
 #![allow(clippy::expect_used)]
 
 use proptest::{prelude::*, test_runner::RngSeed};
+#[cfg(unix)]
+use rhumbly_adapters::lsp_live::uri::read_workspace_file;
 use rhumbly_adapters::lsp_live::{
     LspLimits, LspLiveError, LspPosition, LspRange, ServerTrust, byte_offset_to_utf16_position,
     lsp_range_to_byte_range,
     transport::read_frame,
     trust::build_command,
-    uri::{path_to_file_uri, read_workspace_file, uri_to_relative_path},
+    uri::{path_to_file_uri, uri_to_relative_path},
     utf16_position_to_byte_offset,
 };
 use rhumbly_core::{ByteRange, RelativePath};

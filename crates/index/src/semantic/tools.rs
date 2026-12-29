@@ -1,11 +1,13 @@
 use super::{SemanticError, plan::Plan, process::redact, rustup};
 use rhumbly_core::Language;
 use rhumbly_workspace::{Workspace, WorkspaceKind};
+#[cfg(unix)]
+use std::fs;
 use std::{
     collections::BTreeMap,
     env,
     ffi::{OsStr, OsString},
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 

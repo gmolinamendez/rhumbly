@@ -1,5 +1,6 @@
 //! Windows: `\` in a repository path argument works like `/`.
 #![cfg(windows)]
+#![allow(clippy::expect_used)]
 
 use assert_cmd::Command;
 use std::fs;

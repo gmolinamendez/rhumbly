@@ -31,6 +31,7 @@ impl Scratch {
             .duration_since(UNIX_EPOCH)
             .map_err(io::Error::other)?
             .as_nanos();
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut directory = DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut directory, 0o700);

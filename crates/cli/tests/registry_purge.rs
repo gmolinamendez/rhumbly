@@ -4,6 +4,7 @@
 use std::{fs, path::Path};
 
 use assert_cmd::Command;
+#[cfg(unix)]
 use predicates::prelude::*;
 use serde_json::Value;
 use tempfile::{TempDir, tempdir_in};
