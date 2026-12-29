@@ -1,0 +1,2 @@
+# Check out with LF everywhere: fixtures, hashes and the holdout lock depend on exact bytes.
+* text=auto eol=lf
